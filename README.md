@@ -1,4 +1,4 @@
-# Picalmo v2.2.38 一般版
+# Picalmo v1.0 一般版
 
 [English overview and build instructions](README.en.md)
 
