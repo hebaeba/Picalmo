@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Editor — Picalmo</title><style>body{max-width:52rem;margin:2rem auto;padding:0 1.2rem 3rem;color:#203335;font:1rem/1.65 'Segoe UI',sans-serif}header{border-bottom:3px solid #18746a}header p{margin:0;color:#17675f}h1{margin:.2rem 0 .8rem}h2{color:#175e56;margin:1.7rem 0 .4rem}table{border-collapse:collapse}td,th{padding:.35rem 1rem .35rem 0;text-align:left;border-bottom:1px solid #c9d7d3}kbd{white-space:nowrap}a{color:#175e56}</style></head><body>
+<header><p>Picalmo v2.2.37</p><h1>Image Editor</h1></header>
+<p><a href="Picalmo-Manual.en.pdf" download>Download the three English guides (PDF)</a></p>
+<p><a href="#keys">Keyboard shortcuts</a> · <a href="ImageEditing.html" lang="ja">日本語</a></p>
+<p>In Copy selection, Retouch, Fill and erase and other canvas tools, use the wheel or Zoom level slider to zoom. Right-drag to pan. Zoom changes only the view.</p>
+<h2>New images and document tabs</h2><p>Choose File → New image (Ctrl+N). Set the width and height in pixels (initially 1080 × 720), then choose a background color or transparency. Each new or opened image has its own tab and undo history. Use Save as to save it, or File → Close image tab (Ctrl+F4) to release memory. A star marks unsaved changes.</p>
+<p>Selecting 10 or more files in Image Editor → Open image prompts for confirmation. When image tabs exceed the canvas width, use the arrows at either end to scroll through them.</p>
+<p>Image tabs appear when you open or create an image. Drag a tab label and release it over another tab to reorder. Click × to close just that image. Finish closes all image tabs. Choose Undo immediately afterward to restore the workspace and its tab order.</p>
+<h2>Open, edit and save</h2>
+<p>Choose File → Open image (Ctrl+O). The right panel shows the current image dimensions. Choose File → Save as to set the name, destination and format. For JPEG, drag the compression slider to compare the estimated file size. Transparent areas require PNG, GIF or WebP.</p>
+<h2>Select, copy and paste</h2>
+<p>Under Edit, use Crop or Copy selection to draw a rectangle, square, ellipse, circle or freehand outline. Apply the crop, save the selected piece, or paste it elsewhere. Copy puts the full image on the Windows clipboard and in the application. When pasting, drag the image or its corner handles, then choose Apply placement.</p>
+<p>To copy from tab A to tab B, use Copy selection (Ctrl+Shift+C) in A and select Picalmo. Switch to B, choose Paste (Ctrl+V), select Picalmo, position the image and apply. This copy remains available after closing A and is cleared when you exit the app. Use Windows clipboard for other apps. Save the image to keep a file.</p>
+<h2>Cut out a subject</h2>
+<p>Choose Edit → Cut out subject and click inside the subject. Refine the mask with Add and Exclude. Set the brush width, use the wheel to zoom and right-drag to pan. Automatic selection may miss edges. Check the result before applying. Save as PNG to retain transparency.</p>
+<h2>Resize and transform</h2>
+<p>Choose Transform → Resize and enter dimensions or a percentage. Keep aspect ratio updates the other dimension for you. In Batch resize, add the images, rotate selected photos, choose the longest edge or a fixed size, then choose the output folder and format. To straighten an image, draw along an edge that should be horizontal or vertical. Drag to adjust perspective or curl a corner. Join images by dragging one against the other; split an image using either divider or both.</p>
+<h2>Color, repair and draw</h2>
+<p>Image → Brightness and quality previews your adjustments, including auto correction and neutral-point color correction. For selective edits, mark a working area first. Use Retouch on blemishes and scratches, or Fill and erase with a brush or contiguous color. Under Draw, insert text or a shape, then drag it into place before applying.</p>
+<h2>Review matching photos</h2>
+<p>File → Find matching images compares selected photos and proposes groups. Review the thumbnails and uncheck false matches. Number files renames the checked originals with matching group numbers. Click a skipped file to view its thumbnail and the reason it could not be compared.</p>
+<h2>Print and undo</h2>
+<p>File → Print opens the page layout. Add several photos, drag a photo to move it or a corner to resize it. Set widths for one or several photos in mm or percent. Undo reverses the last edit, Redo reapplies it, Revert to original restores the opened photo, and Finish clears the workspace.</p>
+<h2 id="keys">Keyboard shortcuts</h2><table><tr><th>Action</th><th>Shortcut</th></tr>
+<tr><td>Find matching images</td><td><kbd>Ctrl+Alt+D</kbd></td></tr>
+<tr><td>Print</td><td><kbd>Ctrl+P</kbd></td></tr>
+<tr><td>Retouch</td><td><kbd>J</kbd></td></tr>
+<tr><td>Redo</td><td><kbd>Ctrl+Y</kbd></td></tr>
+<tr><td>Open image</td><td><kbd>Ctrl+O</kbd></td></tr>
+<tr><td>Save as</td><td><kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Resize</td><td><kbd>Shift+S</kbd></td></tr>
+<tr><td>Batch resize</td><td><kbd>Ctrl+Shift+B</kbd></td></tr>
+<tr><td>Manual</td><td><kbd>F1</kbd></td></tr>
+<tr><td>Undo</td><td><kbd>Ctrl+Z</kbd></td></tr>
+<tr><td>Revert to original</td><td><kbd>Ctrl+Shift+R</kbd></td></tr>
+<tr><td>Keyboard shortcuts</td><td><kbd>F2</kbd></td></tr>
+<tr><td>Finish</td><td><kbd>Ctrl+W</kbd></td></tr>
+<tr><td>Copy</td><td><kbd>Ctrl+C</kbd></td></tr>
+<tr><td>Copy selection</td><td><kbd>Ctrl+Shift+C</kbd></td></tr>
+<tr><td>Paste</td><td><kbd>Ctrl+V</kbd></td></tr>
+<tr><td>Brightness and quality</td><td><kbd>Shift+B</kbd></td></tr>
+<tr><td>Fill and erase</td><td><kbd>F</kbd></td></tr>
+<tr><td>Text</td><td><kbd>T</kbd></td></tr>
+<tr><td>Shapes</td><td><kbd>P</kbd></td></tr>
+<tr><td>Rotate and flip</td><td><kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Page curl</td><td><kbd>Shift+P</kbd></td></tr>
+<tr><td>Join images</td><td><kbd>Shift+M</kbd></td></tr>
+<tr><td>Split image</td><td><kbd>Shift+D</kbd></td></tr>
+<tr><td>Cut out subject</td><td><kbd>W</kbd></td></tr>
+<tr><td>Crop</td><td><kbd>C</kbd></td></tr>
+<tr><td>Perspective correction</td><td><kbd>Alt+P</kbd></td></tr>
+<tr><td>Straighten with a line</td><td><kbd>Alt+R</kbd></td></tr>
+<tr><td>Apply placement</td><td><kbd>Enter</kbd></td></tr>
+<tr><td>Crop to selection</td><td><kbd>Enter</kbd></td></tr>
+<tr><td>Apply size</td><td><kbd>Enter</kbd></td></tr>
+<tr><td>Restore size</td><td><kbd>Ctrl+0</kbd></td></tr>
+<tr><td>Close tool</td><td><kbd>Esc</kbd></td></tr>
+<tr><td>Save cropped area</td><td><kbd>Alt+S</kbd></td></tr>
+</table>
+<h2>Batch resize shortcuts</h2><table><tr><th>Action</th><th>Shortcut</th></tr>
+<tr><td>Redo</td><td><kbd>Ctrl+Y</kbd></td></tr>
+<tr><td>Choose images again</td><td><kbd>Ctrl+O</kbd></td></tr>
+<tr><td>Choose folder and start</td><td><kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Manual</td><td><kbd>F1</kbd></td></tr>
+<tr><td>Undo changes</td><td><kbd>Ctrl+Z</kbd></td></tr>
+<tr><td>Finish</td><td><kbd>Ctrl+W</kbd></td></tr>
+<tr><td>Return to image editor</td><td><kbd>Esc</kbd></td></tr>
+<tr><td>Select all</td><td><kbd>Ctrl+A</kbd></td></tr>
+<tr><td>Remove</td><td><kbd>Delete</kbd></td></tr>
+</table><p>Use Language / 言語 at the upper right to change the language for the next session.</p></body></html>

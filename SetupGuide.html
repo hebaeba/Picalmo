@@ -1,0 +1,25 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>セットアップとexeの作成｜Picalmo</title><style>
+:root{color-scheme:light;--ink:#26323c;--muted:#52636e;--accent:#176779;--line:#d6e0e5}*{box-sizing:border-box}body{font:16px/1.85 "Yu Gothic","Meiryo",sans-serif;color:var(--ink);margin:0;background:#f2f6f7}header{background:#173844;color:#fff;padding:38px 24px}header div,main{max-width:1000px;margin:auto}h1{margin:0;font-size:34px;line-height:1.3}header p{margin:.8em 0 0;color:#c7e0e5}main{background:white;padding:28px 42px 55px}h2{border-bottom:2px solid var(--accent);font-size:23px;margin:45px 0 15px;padding-bottom:7px;scroll-margin-top:15px}h3{font-size:18px;margin:24px 0 8px;color:#24596a}nav{background:#edf5f5;padding:18px 22px;border-radius:7px;columns:2}nav a{display:block}a{color:#08667d}p{margin:10px 0}ol,ul{padding-left:1.6em}li{margin:5px 0}code,kbd{background:#edf2f4;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:.93em;overflow-wrap:anywhere}pre{background:#162e38;color:white;padding:16px;overflow:auto;border-radius:5px;line-height:1.65}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}th,td{padding:9px 11px;border:1px solid var(--line);vertical-align:top}th{background:#e7f0f2;text-align:left}tbody tr:nth-child(even){background:#f8fafb}.notice{padding:13px 18px;border-left:4px solid #af7b38;background:#faf4e9;margin:16px 0}.flow{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.step{border:1px solid var(--line);border-radius:5px;padding:8px 12px;background:#f8fafb;flex:1;min-width:110px}.step b{display:block;color:var(--accent)}footer{border-top:1px solid var(--line);margin-top:42px;padding-top:16px;color:var(--muted);font-size:13px}@media(max-width:700px){main{padding:18px}nav{columns:1}h1{font-size:27px}table{font-size:12px}}@media print{body,main{background:#fff}header{background:#fff;color:#000;padding:0}header p{color:#555}main{padding:0}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}
+</style></head><body><header><div><p>Picalmo v2.2.37</p><h1>セットアップとexeの作成</h1></div></header><main><div class="notice"><b>この配布物について</b><br>一般版ソースZIPの構築手順です。Windows用のexeおよびFFmpegの実行ファイルそのものは入っていません。初回はWindows上で <code>Build-exe.bat</code> を実行して生成してください。Linux環境で画面の起動、画像処理・MP4生成を確認しています。Windowsでのexe生成・実機操作・BGM再生・外部ドラッグ＆ドロップ・Windowsクリップボードの実機連携は未確認です。</div>
+<h2 id="setup">1. 初回セットアップ・exe作成</h2>
+<ol><li>ZIPを、例えば <code>C:\Picalmo</code> など書き込み可能なフォルダーへ展開します。ZIPの中から直接起動しないでください。</li><li><a href="https://www.python.org/downloads/windows/">Python公式サイト</a>から通常版64bitの Python 3.12・3.13・3.14 のいずれかをインストールします。既に導入済みなら不要です。Tcl/Tkを有効にします。Python Launcher（py）を推奨しますが、PATH上のpythonにも対応します。自由スレッド版（3.14t）ではなく通常版を使用してください。</li><li><code>Picalmo</code> フォルダーにある <code>Build-exe.bat</code> をダブルクリックします。初回はインターネット接続が必要です。Pythonライブラリ、PyInstaller、FFmpeg Essentialsを取得し、FFmpegのZIPをSHA-256で検証してから展開します。</li><li>黒い画面に <code>SUCCESS: dist\Picalmo\Picalmo.exe</code> が出れば成功です。<code>dist\Picalmo\Picalmo.exe</code> をダブルクリックします。</li><li>今後は <code>dist\Picalmo</code> フォルダー全体を移動・コピーして使用できます。ビルド時に dist 内に Windows 用 ZIP も作成します。exeだけを移動しないでください。生成した実行版の利用にはPythonのインストールは通常不要です。</li></ol>
+<p>exeを生成せずに使用する場合は <code>Run-source.bat</code> を起動してください。必要な初回セットアップを行い、Python版の編集画面を起動します。管理者権限は通常不要です。</p>
+<h3>配布ファイル</h3><pre>Picalmo/
+  Picalmo.py       編集画面（ソース）
+  image_editor.py / image_ops.py  静止画像の編集画面と処理
+  engine.py               画像処理・時間配分・動画出力
+  album.py                アルバムHTML生成
+  album_ui.py             アルバム編集画面
+  history.py              編集履歴（Undo / Redo）
+  extra_captions.py       複数字幕・グループ字幕編集
+  Build-exe.bat           Windows実行版を生成
+  Run-source.bat          ソースから起動
+  Setup.bat               依存ライブラリを準備
+  setup_ffmpeg.ps1        FFmpeg取得・検証
+  requirements.txt        必要なPythonライブラリ
+  ffmpeg/                 FFmpeg 3本の配置先
+  Album.html / Slideshow.html / ImageEditing.html  各タブの説明書
+  SetupGuide.html         セットアップと配布について
+  README.md / LICENSE.txt
+  tests/                  動作確認用テスト</pre>
+<h2>セットアップ時に困ったとき</h2><table><tr><th>症状</th><th>対処</th></tr><tr><td>pyが見つからない</td><td>Python 3.12・3.13・3.14の通常版64bitとTcl/Tkを確認してください。pyがなければPATH上のpythonも使用できます。</td></tr><tr><td>以前のセットアップに失敗した／.venvが不完全</td><td>アプリを終了してソースフォルダー内の <code>.venv</code> を <code>.venv-old</code> など未使用の名前に変更し、Build-exe.bat を再実行してください。プロジェクトや元写真は変更しません。</td></tr><tr><td>FFmpegの取得に失敗</td><td><a href="https://www.gyan.dev/ffmpeg/builds/">Gyan FFmpeg builds</a> から release essentials ZIP を手動取得し、SHA-256を確認して、bin内のffmpeg.exe、ffprobe.exe、ffplay.exeをffmpegフォルダーへコピーしてください。</td></tr><tr><td>exe起動に失敗</td><td>distのPicalmoフォルダー全体があるか確認。まずRun-source.batでエラーを確認してください。初回配布にはWindows署名はありません。</td></tr></table><p>本ソフトはTkinter、Pillow、NumPy、OpenCV、FFmpegを使用しています。公に配布する際は使用ライブラリ・FFmpegのライセンス条件もご確認ください。Windows向け実行版は実機検証前のため、まず短い動画でお試しください。</p></main></body></html>

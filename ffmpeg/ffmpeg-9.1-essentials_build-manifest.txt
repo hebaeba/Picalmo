@@ -1,0 +1,91 @@
+Dependencies and build toolchain list for ffmpeg-9.1-essentials_build-www.gyan.dev
+
+FEATURE DEPENDENCIES
+
+aom                   v3.15.3-196-ge0425ecc02                          e0425ecc02      https://aomedia.googlesource.com/aom
+avisynth+             v3.7.6-82-gb5ec8855                              b5ec885526      https://github.com/AviSynth/AviSynthPlus.git
+cairo                 1.18.6-9-g07adef44b                              07adef44b0      https://gitlab.freedesktop.org/cairo/cairo.git
+curl                  curl-8_23_0-379-g9637d6b844                      9637d6b844      https://github.com/curl/curl.git
+ffnvcodec             n13.1.15.0-4-gf205307                            f2053071ea      https://code.ffmpeg.org/FFmpeg/nv-codec-headers.git
+freetype              VER-2-15-0-30-gdbb00e52                          dbb00e529e      https://github.com/freetype/freetype.git
+fribidi               v1.0.18                                          15393e4937      https://github.com/fribidi/fribidi.git
+game-music-emu        0.6.3-250-g8238afd                               8238afd950      https://github.com/libgme/game-music-emu.git
+harfbuzz              15.1.0-143-g7621b1cf                             7621b1cf8e      https://github.com/harfbuzz/harfbuzz.git
+libass                0.17.5-25-g21b5a54                               21b5a54fce      https://github.com/libass/libass.git
+libvo-amrwbenc        v0.1.3-7-g884dd24                                884dd247db      https://github.com/mstorsjo/vo-amrwbenc
+libvpl                v2.17.0-2-g412c5cf                               412c5cffe3      https://github.com/intel/libvpl
+libwebp               v1.6.0-398-g7c382bd                              7c382bd1c5      https://chromium.googlesource.com/webm/libwebp
+ogg                   v1.3.6-7-g06a5e02                                06a5e0262c      https://github.com/xiph/ogg.git
+openal-soft           255a0e2785                                       255a0e2785      https://github.com/kcat/openal-soft.git
+openmpt               libopenmpt-0.2.6774-beta20-11233-g8ec17a9c       8ec17a9c20      https://github.com/OpenMPT/openmpt.git
+opus                  v1.6.1-101-g0145a624                             0145a6248c      https://github.com/xiph/opus.git
+rubberband            v4.0.0-2-ge4296ac                                e4296ac80b      https://github.com/breakfastquay/rubberband
+SDL                   release-3.4.0-1837-gfda4ece27                    fda4ece277      https://github.com/libsdl-org/SDL.git
+speex                 Speex-1.2.1-58-g09b569d                          09b569d1b4      https://github.com/xiph/speex.git
+srt                   v1.5.7-25-g80e0bc4                               80e0bc48ad      https://github.com/Haivision/srt.git
+theora                v1.2.0alpha1-224-g28fd5ec                        28fd5ec77f      https://github.com/xiph/theora.git
+vaapi                 2.11.0.pre1-281-gf052e984                        f052e984e0      https://github.com/intel/libva
+vapoursynth           R82-2-gdfe97e09                                  dfe97e09ee      https://github.com/vapoursynth/vapoursynth
+vidstab               v1.1.0-291-ge2445c4                              e2445c4081      https://github.com/georgmartius/vid.stab.git
+vmaf                  v3.2.1-71-ga6ed0f1                               a6ed0f1828      https://github.com/Netflix/vmaf.git
+vorbis                v1.3.7-37-g1b75110b                              1b75110b5a      https://github.com/xiph/vorbis.git
+vpx                   v1.17.0-100-ge019cffb8                           e019cffb8a      https://chromium.googlesource.com/webm/libvpx
+x264                  0.165.3223                                       0480cb05fa      https://code.videolan.org/videolan/x264.git
+x265                  4.3-107-g0aa41217                                0aa4121746      https://github.com/Multicorewareinc/x265.git
+zimg                  release-3.0.6-253-g67e0603                       67e0603271      https://github.com/sekrit-twc/zimg.git
+
+mingw-w64-ucrt-x86_64-amf-headers               1.5.3-1
+mingw-w64-ucrt-x86_64-gsm                       1.0.24-1
+mingw-w64-ucrt-x86_64-lame                      4.0-1
+mingw-w64-ucrt-x86_64-libpsl                    0.21.5-3
+mingw-w64-ucrt-x86_64-libssh                    0.12.2-1
+mingw-w64-ucrt-x86_64-libunibreak               7.0-1
+mingw-w64-ucrt-x86_64-nghttp2                   1.71.0-1
+mingw-w64-ucrt-x86_64-opencore-amr              0.1.6-1
+mingw-w64-ucrt-x86_64-openjpeg2                 2.5.4-2
+mingw-w64-ucrt-x86_64-xvidcore                  1.3.7-5
+mingw-w64-ucrt-x86_64-zeromq                    4.3.5-5
+
+
+SUPPORTING DEPENDENCIES
+
+fontconfig            2.18.3-107-g5485916                              548591665a      https://gitlab.freedesktop.org/fontconfig/fontconfig.git
+libxml2               v2.15.0-139-g21c8223a                            21c8223ac0      https://gitlab.gnome.org/GNOME/libxml2.git
+mingw-w64-ucrt-x86_64-brotli                    1.2.1-1
+mingw-w64-ucrt-x86_64-bzip2                     1.0.8-4
+mingw-w64-ucrt-x86_64-expat                     2.10.0-1
+mingw-w64-ucrt-x86_64-glib2                     2.90.1-1
+mingw-w64-ucrt-x86_64-gmp                       6.3.0-2
+mingw-w64-ucrt-x86_64-gnutls                    3.8.13-3
+mingw-w64-ucrt-x86_64-libarchive                3.8.11-1
+mingw-w64-ucrt-x86_64-libffi                    3.8.0-1
+mingw-w64-ucrt-x86_64-libgcrypt                 1.12.4-2
+mingw-w64-ucrt-x86_64-libiconv                  1.19.1-1
+mingw-w64-ucrt-x86_64-libidn2                   2.3.8-5
+mingw-w64-ucrt-x86_64-libtasn1                  4.21.0-2
+mingw-w64-ucrt-x86_64-libunistring              1.4.2-1
+mingw-w64-ucrt-x86_64-nettle                    4.0-1
+mingw-w64-ucrt-x86_64-xz                        5.8.4-1
+mingw-w64-ucrt-x86_64-zstd                      1.5.7-2
+zlib-ng               v1.2.8_jtkv4-3096-ga046705                       a04670521d      https://github.com/zlib-ng/zlib-ng.git
+
+
+BUILD TOOLCHAIN
+
+mingw-w64-ucrt-x86_64-binutils                  2.47-4
+mingw-w64-ucrt-x86_64-cargo-c                   0.10.26-2
+mingw-w64-ucrt-x86_64-cmake                     4.4.5-1
+mingw-w64-ucrt-x86_64-crt                       14.0.0.r598.ge3d18511f-1
+mingw-w64-ucrt-x86_64-gcc                       16.2.0-6
+mingw-w64-ucrt-x86_64-headers                   14.0.0.r598.ge3d18511f-1
+mingw-w64-ucrt-x86_64-libstdc++                 16.2.0-6
+mingw-w64-ucrt-x86_64-libwinpthread             14.0.0.r598.ge3d18511f-1
+mingw-w64-ucrt-x86_64-make                      4.4.1-5
+mingw-w64-ucrt-x86_64-meson                     1.12.1-2
+mingw-w64-ucrt-x86_64-nasm                      3.02-1
+mingw-w64-ucrt-x86_64-ninja                     1.13.2-1
+mingw-w64-ucrt-x86_64-rust                      1.99.1-1
+mingw-w64-ucrt-x86_64-tools                     14.0.0.r598.ge3d18511f-1
+
+mingw packages can be obtained from https://packages.msys2.org/packages/
+Older mingw packages *may* be available at https://repo.msys2.org/mingw/ucrt64/

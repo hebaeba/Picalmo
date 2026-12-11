@@ -1,0 +1,60 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>アルバムの作成と閲覧｜Picalmo</title><style>
+:root{color-scheme:light;--ink:#26323c;--muted:#52636e;--accent:#176779;--line:#d6e0e5}*{box-sizing:border-box}body{font:16px/1.85 "Yu Gothic","Meiryo",sans-serif;color:var(--ink);margin:0;background:#f2f6f7}header{background:#173844;color:#fff;padding:38px 24px}header div,main{max-width:1000px;margin:auto}h1{margin:0;font-size:34px;line-height:1.3}header p{margin:.8em 0 0;color:#c7e0e5}main{background:white;padding:28px 42px 55px}h2{border-bottom:2px solid var(--accent);font-size:23px;margin:45px 0 15px;padding-bottom:7px;scroll-margin-top:15px}h3{font-size:18px;margin:24px 0 8px;color:#24596a}nav{background:#edf5f5;padding:18px 22px;border-radius:7px;columns:2}nav a{display:block}a{color:#08667d}p{margin:10px 0}ol,ul{padding-left:1.6em}li{margin:5px 0}code,kbd{background:#edf2f4;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:.93em;overflow-wrap:anywhere}pre{background:#162e38;color:white;padding:16px;overflow:auto;border-radius:5px;line-height:1.65}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}th,td{padding:9px 11px;border:1px solid var(--line);vertical-align:top}th{background:#e7f0f2;text-align:left}tbody tr:nth-child(even){background:#f8fafb}.notice{padding:13px 18px;border-left:4px solid #af7b38;background:#faf4e9;margin:16px 0}.flow{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.step{border:1px solid var(--line);border-radius:5px;padding:8px 12px;background:#f8fafb;flex:1;min-width:110px}.step b{display:block;color:var(--accent)}footer{border-top:1px solid var(--line);margin-top:42px;padding-top:16px;color:var(--muted);font-size:13px}@media(max-width:700px){main{padding:18px}nav{columns:1}h1{font-size:27px}table{font-size:12px}}@media print{body,main{background:#fff}header{background:#fff;color:#000;padding:0}header p{color:#555}main{padding:0}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}
+</style></head><body><header><div><p>Picalmo v2.2.37</p><h1>アルバムの作成と閲覧</h1></div></header><main>
+<p><a href="Album.en.html" lang="en">English manual</a></p>
+<p>右上の「Language / 言語」で日本語・英語を選択できます。切り替えは次回起動時に反映されます。</p>
+<p><a href="Picalmo-Manual.pdf" download>3つの操作説明書をまとめてダウンロード（PDF）</a></p>
+<p>「ヘルプ」から、このタブの説明書（F1）とショートカットキー一覧（F2）を開けます。</p>
+<p><a href="#keyboard">ショートカットキー一覧へ</a></p><p>日付で並べる場合は「古い順（昇順）」または「新しい順（降順）」を選びます。新規アルバムでは「古い順」が選択されています。</p>
+<h2 id="album">写真・動画を登録する</h2>
+<figure><a href="guide_images/album-order.png"><img src="guide_images/album-order.png" alt="選択した写真を一覧右上の「先頭」で移動した例です。「リストから除外」も同じ位置にあります。" style="display:block;max-width:100%;height:auto"></a><figcaption>選択した写真を一覧右上の「先頭」で移動した例です。「リストから除外」も同じ位置にあります。　画像をクリックすると原寸で表示します。</figcaption></figure>
+
+<p>アルバムはスライドショウとは独立した機能です。BGMやMP4出力画面設定は不要です。元の写真・画像・動画を保管し、縮小画像を並べたHTMLを作成します。閲覧にはPicalmoは不要です。</p>
+<ol><li>画面上部の「アルバム」タブを選びます。編集中でも他のタブへ移動し、同じ状態から作業を再開できます。</li><li>題名を入力し、縮小枠の横幅・高さを80～600pxで指定します（初期値240×180px）。縦横比を保って全体を収め、切り取らず、小さな画像は拡大しません。</li><li>「写真・画像・動画を追加」で複数ファイルを選択。対応環境では一覧へドラッグ＆ドロップも可能です。一覧には128×92px以内の縮小画像が並び、選んだ素材は右側にも表示されます。写真を選んで「左へ90°」「右へ90°」を押すと向きが変わります。Ctrlキーで複数の写真を選んで一緒に回転できます。</li><li>表示順を設定します。Ctrl＋クリックで個別に、Shift＋クリックで連続した範囲を選択し、「先頭」「↑」「↓」「末尾」またはドラッグでまとめて移動できます。日付順から手動で移動した場合、その時点の表示順を手動順として採用します。</li><li>「編集内容を保存（.psa）」で題名・素材参照・順番・写真の向き・日時・縮小サイズをPSAファイルに保存。「編集ファイルを開く」で再編集できます。元ファイルを移動すると参照できなくなる場合があります。</li><li>右下の進行バー横の「アルバムを作成・ブラウザで表示・PDFで保存」で親フォルダーと新規フォルダー名を指定します。既存フォルダーは上書きしません。アルバムフォルダー内に「フォルダー名.pdf」も作成します。完成後に既定ブラウザでindex.htmlを開きます。</li></ol>
+<table><tr><th>表示順</th><th>動作</th></tr><tr><td>手動順</td><td>登録順またはユーザー指定順。</td></tr><tr><td>保存年月日順</td><td>登録時のファイル最終更新日時。作成日時ではありません。</td></tr><tr><td>撮影年月日順</td><td>画像のEXIF撮影日時（DateTimeOriginal、なければDateTimeDigitized）、動画の撮影・作成日時メタデータ。取得できない項目は末尾。動画の作成日時は実際の撮影時刻と異なることがあります。タイムゾーンは統一変換せず記録値を使用。</td></tr></table><p>「新しい順（降順）」で日付順を反転できます。日時不明の素材は昇順・降順とも末尾です。</p>
+<h3>写真の下にメモを書く</h3><p>各素材の下にある記入欄は初期状態で1行、幅は縮小枠と同じです。右下をドラッグして縦横に広げられます。入力内容は同じブラウザに自動保存されます。別の端末で見るときは「記入内容を含めて保存」で取得したHTMLをアルバム内の index.html に置き換え、フォルダーごとコピーしてください。</p><h3>ブラウザでの閲覧</h3>
+<p>サムネイルをクリックすると別画面が開き、縦長・横長に合わせて写真全体が中央に表示されます。画面左右の矢印またはキーボードの←・→で前後の素材へ移動します。</p>
+<p>左上の四角4個（またはEsc）で閲覧中のアルバムに戻ります。右上の×でアルバムの閲覧を終了します。ブラウザがタブを閉じられない場合は終了画面が表示されます。</p>
+<p>左下の枚数表示を開くと、元ファイルの保存、写真の原寸表示・撮影情報を利用できます。動画は再生・停止・音量などの標準操作が使えます。</p>
+<pre>アルバム名/
+  index.html        一覧ページ（ここを開く）
+  item-00001.html   個別閲覧ページ（素材ごと）
+  style.css         表示用CSS
+  notes.js          記入内容の保存処理
+  album.psa         コピー済み素材を参照する編集用ファイル
+  originals/        元画像・元動画のコピー（無加工）
+  thumbs/           縮小画像・動画の先頭フレーム
+  media/            ブラウザ対応用の画像・動画</pre>
+<p>JPEG、PNG、BMP、GIF、TIFF、WebP等のうちPillowで読み込める形式に対応。HEIC等は環境のデコーダー次第です。ブラウザで直接表示しにくい形式は原寸PNGに変換します。アニメーション画像の縮小画像は先頭フレームです。MP4、MOV、AVI、MKV、WebMなどFFmpegが読み込める動画を登録できます。動画は原本のコピーに加え、H.264/AACの閲覧用MP4を別途生成します。変換には時間と追加容量が必要です。複数音声・字幕トラックは閲覧用MP4にすべて引き継がれるわけではありません。元ファイルは変更しません。</p>
+<p>フォルダー全体をコピー・移動すれば、オフライン閲覧やWebサーバーへのアップロードにも使えます。公開時は元ファイルや撮影日時も含まれるので公開範囲にご注意ください。PSAは編集用なので公開に不要なら除いても閲覧できます。動画素材をスライドショウのMP4に組み込む機能は今回追加していません。</p>
+<h2>写真の説明を入れてPDFに保存・印刷する</h2>
+<p>ブラウザで各写真の下に説明を入力し、「PDFに保存」を押すと、現在の説明を含むPDFがダウンロードされます。「アルバムを印刷」を押すと印刷画面が開きます。どちらもアルバム名・写真・説明を出力し、動画は先頭の画像で表示します。</p>
+<p>PDFは1ファイルでオフライン閲覧できます。説明を後で編集する場合は「記入内容を含めて保存」でHTMLも保存してください。ブラウザでPDFを作るには album-pdf.js と pdf-images.js をアルバムフォルダーに置いてください。</p>
+<h2>用紙幅と写真の列数</h2>
+<p>PDFはA4縦です。縮小枠の設定から、余白を除いた用紙幅に入る枚数を計算し、左から右へ並べます。標準の240×180pxでは3列です。印刷画面では選んだ用紙幅に合わせて折り返します。閲覧画面で追加した説明は各写真の下に入ります。</p>
+
+<p>「リストから除外」は選んだ素材を一覧から外します。「作業終了」はアルバムタブを新規状態に戻します。</p>
+<section id="keyboard">
+<h2>ショートカットキー</h2>
+<p>表示中のタブで使えます。作業小窓を開いている間は、その小窓のキー操作が優先されます。文字入力中はコピー・貼り付けなど通常の入力操作が使えます。</p>
+<p>Ctrl+E はアルバムとPDFの作成を開始します。</p>
+<h3>アルバム</h3>
+<table>
+<tr><th>操作</th><th>キー</th></tr>
+<tr><td>新規</td><td><kbd>Ctrl+N</kbd></td></tr>
+<tr><td>編集ファイルを開く</td><td><kbd>Ctrl+O</kbd></td></tr>
+<tr><td>編集内容を保存（.psa）</td><td><kbd>Ctrl+S</kbd></td></tr>
+<tr><td>説明書</td><td><kbd>F1</kbd></td></tr>
+<tr><td>ショートカットキー一覧</td><td><kbd>F2</kbd></td></tr>
+<tr><td>作業終了</td><td><kbd>Ctrl+W</kbd></td></tr>
+<tr><td>写真・画像・動画を追加</td><td><kbd>Insert</kbd></td></tr>
+<tr><td>リストから除外</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>先頭</td><td><kbd>Alt+Home</kbd></td></tr>
+<tr><td>↑</td><td><kbd>Alt+Up</kbd></td></tr>
+<tr><td>↓</td><td><kbd>Alt+Down</kbd></td></tr>
+<tr><td>末尾</td><td><kbd>Alt+End</kbd></td></tr>
+<tr><td>アルバムを作成・ブラウザで表示・PDFで保存</td><td><kbd>Ctrl+E</kbd></td></tr>
+</table>
+</section>
+<h2>アプリから印刷する</h2><p>アルバムタブの「印刷」（Ctrl+P）で、現在の並び順と向きで印刷プレビューを表示します。用紙や向きは「プリンター設定」で指定します。印刷可能範囲に合わせて段組みとページ数が変わります。動画には先頭の静止画を使います。「前のページ」「次のページ」で確認し、「印刷」を押します。配布したHTMLの「アルバムを印刷」は閲覧中のブラウザから利用できます。</p></main><p>出力先の club.css に独自のスタイルを記入できます。既存のヘッダーを使う場合は、index.html の &lt;body&gt; 直下の &lt;!-- Custom header --&gt; の位置に、そのHTMLを挿入してください。</p>
+</body></html>
