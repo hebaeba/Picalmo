@@ -75,9 +75,7 @@ def write_outputs(project, folder, name, progress, cancelled):
     (folder/'album-pdf.js').write_bytes(script.read_bytes())
     index = folder/'index.html'
     html = index.read_text(encoding='utf-8')
-    (folder/'club.css').write_text('/* Optional album styles */\n',encoding='utf-8')
-    html = html.replace('</head>', '  <link rel="stylesheet" href="club.css">\n</head>', 1)
-    html = html.replace('<body>\n<header>', '<body>\n<!-- Custom header -->\n<header id="title">', 1)
+    html = html.replace('<body>\n<header>', '<body>\n<header id="title">', 1)
     html = html.replace('<span id="note-status"', _tr('<button id="print-album" type="button">アルバムを印刷</button>\n  <button id="save-pdf" type="button">PDFに保存</button>\n  <span id="note-status"', '<button id="print-album" type="button">Print album</button>\n  <button id="save-pdf" type="button">Save as PDF</button>\n  <span id="note-status"'),1) if 'id="print-album"' not in html else html
     html = html.replace('</body>', '<script src="album-pdf.js"></script>\n</body>', 1)
     index.write_text(html,encoding='utf-8')

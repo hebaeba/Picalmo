@@ -38,10 +38,10 @@ def help_on_hover(widget, message):
         widget.bind(event, hide, add='+')
 
 
-def background_palette(frame, row, variable):
-    ttk.Label(frame, text=_tr('背景色', 'Background')).grid(row=row, column=2, sticky='w', padx=4)
+def background_palette(frame, row, variable, col=2, label_anchor="w"):
+    ttk.Label(frame, text=_tr('背景色', 'Background')).grid(row=row, column=col, sticky=label_anchor, padx=4)
     colors = ttk.Frame(frame)
-    colors.grid(row=row, column=3, sticky='w')
+    colors.grid(row=row, column=col+1, sticky='w', padx=4)
 
     def apply(color):
         if color:

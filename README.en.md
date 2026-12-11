@@ -2,11 +2,11 @@
 
 [日本語](README.md) · [Image editor manual](ImageEditing.en.html) · [Album manual](Album.en.html) · [Slideshow manual](Slideshow.en.html)
 
-Picalmo (formerly PhotoScanMovie) is a free Windows desktop application for editing photographs, sharing offline photo and video albums, and turning still images into MP4 slideshows with music and captions. The interface and built-in help are available in English and Japanese.
+Picalmo is a free Windows desktop application for editing photographs, sharing offline photo and video albums, and turning still images into MP4 slideshows with music and captions. The interface and built-in help are available in English and Japanese.
 
 ## Get started
 
-For version 2.2.37, choose **Picalmo-v2.2.37-Windows.zip** from the release assets. Extract the entire ZIP to a writable folder and open **Picalmo.exe**. Keep its companion files together. The Windows package includes FFmpeg and the Python runtime.
+For version 1.0, choose **Picalmo-v1.0-Windows.zip** from the release assets. Extract the entire ZIP to a writable folder and open **Picalmo.exe**. Keep its companion files together. The Windows package includes FFmpeg and the Python runtime.
 
 The first run uses Japanese on Japanese-language Windows and English otherwise. To switch, choose **Language / 言語** at the upper right, select a language, then close and reopen the application. In each workspace, **F1** opens its manual and **F2** shows its keyboard shortcuts. Windows supplies the native file and printer dialogs in the language configured on the computer.
 

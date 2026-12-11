@@ -1,4 +1,4 @@
-"""Picalmo v2.2.37 — Japanese desktop editor."""
+"""Picalmo v1.0 — Japanese desktop editor."""
 from language import translate as _tr
 import copy, json, math, os, queue, shutil, subprocess, sys, threading, time, traceback
 from pathlib import Path
@@ -169,13 +169,28 @@ class OutputDialog:
         self.p=E.default_project()
         ttk.Label(f,text=_tr('最初に出力画面サイズを決めます。', 'Choose the output dimensions first.'),font=('TkDefaultFont',12,'bold')).grid(row=0,column=0,columnspan=4,sticky='w',pady=(0,10))
         self.v={k:var('' if k in ('width','height') else self.p[k]) for k in ('width','height','fps','quality','gap')};self.bg=var(self.p['background'])
-        field(f,_tr('横幅（px）', 'Width (px)'),self.v['width'],1);field(f,_tr('高さ（px）', 'Height (px)'),self.v['height'],1,col=2)
-        r=ttk.Frame(f);r.grid(row=2,column=0,columnspan=4,sticky='w')
-        button(r,_tr('画面上で枠を指定…', 'Select frame on screen…'),lambda:ScreenFrame(self.w,self.v['width'],self.v['height'])).pack(side='left',padx=3)
-        for w,h in [(1000,320),(1920,1080),(1280,720),(1080,1920),(1080,1080)]:button(r,f'{w}×{h}',lambda w=w,h=h:(self.v['width'].set(w),self.v['height'].set(h))).pack(side='left',padx=2)
-        field(f,'fps',self.v['fps'],3,[24,25,30,50,60]);field(f,_tr('CRF（小さいほど高画質）', 'CRF (lower = higher quality)'),self.v['quality'],3,col=2)
-        field(f,_tr('写真間の隙間（px）', 'Gap between photos (px)'),self.v['gap'],4);background_palette(f,4,self.bg)
-        button(f,_tr('次へ：動画時間設定', 'Next: video duration'),self.ok,style='Accent.TButton').grid(row=5,column=0,columnspan=3,sticky='ew',pady=(12,0));button(f,_tr('キャンセル', 'Cancel'),self.w.destroy).grid(row=5,column=3,pady=(12,0))
+        def setting(label, key, row, choices=None):
+            entry = field(f, label, self.v[key], row, choices, width=10)
+            entry.grid_configure(sticky='w')
+            f.grid_slaves(row=row, column=0)[0].grid_configure(sticky='e')
+
+        setting(_tr('横幅（px）', 'Width (px)'), 'width', 1)
+        setting(_tr('高さ（px）', 'Height (px)'), 'height', 2)
+        presets = ttk.Frame(f)
+        presets.grid(row=3, column=1, sticky='w', padx=4, pady=(2, 8))
+        button(presets, _tr('画面上で枠を指定…', 'Select frame on screen…'),
+               lambda: ScreenFrame(self.w, self.v['width'], self.v['height'])).grid(row=0, column=0, sticky='ew')
+        for i, (w, h) in enumerate([(1000,320),(1920,1080),(1280,720),(1080,1920),(1080,1080)], 1):
+            button(presets, f'{w}×{h}', lambda w=w,h=h: (self.v['width'].set(w), self.v['height'].set(h))).grid(
+                row=i//3, column=i%3, sticky='ew', padx=1, pady=1)
+        setting('fps', 'fps', 4, [24,25,30,50,60])
+        setting(_tr('CRF（小さいほど高画質）', 'CRF (lower = higher quality)'), 'quality', 5)
+        setting(_tr('写真間の隙間（px）', 'Gap between photos (px)'), 'gap', 6)
+        background_palette(f, 7, self.bg, col=0, label_anchor='e')
+        actions = ttk.Frame(f)
+        actions.grid(row=8, column=1, sticky='w', padx=4, pady=(12,0))
+        button(actions, _tr('次へ：動画時間設定', 'Next: video duration'), self.ok, style='Accent.TButton').pack(side='left')
+        button(actions, _tr('キャンセル', 'Cancel'), self.w.destroy).pack(side='left', padx=6)
     def ok(self):
         try:
             if not self.v['width'].get().strip() or not self.v['height'].get().strip():
@@ -313,7 +328,7 @@ class App:
         self.root=root
         self.help_menus={}
         root.iconphoto(True,tk.PhotoImage(master=root,file=str(E.BASE/"Picalmo.png")))
-        root.title('Picalmo v2.2.37')
+        root.title('Picalmo v1.0')
         width = min(1280, max(480,root.winfo_screenwidth()-32))
         height = min(880, max(400,root.winfo_screenheight()-90))
         root.geometry(f'{width}x{height}')
