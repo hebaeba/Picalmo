@@ -1,4 +1,6 @@
-# Picalmo v1.0 一般版
+# Picalmo v1.1 一般版
+
+画像編集の「よく使う操作」は「選択…」から変更できます。アルバムでは写真を１枚選び、右側で説明を入力できます。スライドショウは素材一覧・プレビュー・設定の３列になりました。
 
 [English overview and build instructions](README.en.md)
 
@@ -14,7 +16,7 @@ ZIP全体を書き込み可能な場所へ展開し、Picalmo フォルダー内
 
 一般版ソースZIPを新しいフォルダーに展開します。通常版の64ビットPython 3.12、3.13、3.14のいずれかとTcl/Tkをインストールし、Build-exe.bat を実行してください。初回はネット接続が必要です。詳しくは SetupGuide.html に記載しています。
 
-ビルドすると dist/Picalmo/ にアプリ本体、FFmpegの3本、説明書、ライセンス文書が入り、dist/Picalmo-v1.0-Windows.zip ができます。ソースから起動するには Run-source.bat を実行します。
+ビルドすると dist/Picalmo/ にアプリ本体、FFmpegの3本、説明書、ライセンス文書が入り、dist/Picalmo-v1.1-Windows.zip ができます。ソースから起動するには Run-source.bat を実行します。
 
 ## 改変・再配布
 

@@ -21,20 +21,9 @@ def white(image):
 def write_outputs(project, folder, name, progress, cancelled):
     items = album.ordered(project)
     title = project['title']
-    font_path = engine.default_font()
-    font = ImageFont.truetype(font_path,32) if font_path else ImageFont.load_default(size=32)
     assets = folder/'pdf-images.js'
     pdf = folder/(name+'.pdf')
     total = len(items)
-    # A4 at 150 dpi. The same 90% print scale is used by the HTML view.
-    scale = 150 / 96 * .9
-    card_w = round(int(project['thumb_width']) * scale)
-    card_h = round(int(project['thumb_height']) * scale)
-    gap = 20
-    columns = max(1, (1100 + gap) // (card_w + gap))
-    left = (1240 - columns * card_w - (columns - 1) * gap) // 2
-    sheet = None
-    pages_written = 0
     with assets.open('w',encoding='ascii') as stream:
         stream.write('window.albumPdfImages = [\n')
         for idx,item in enumerate(items):
@@ -43,34 +32,24 @@ def write_outputs(project, folder, name, progress, cancelled):
                 with Image.open(folder/'thumbs'/f'{idx+1:05d}.png') as video:
                     im = white(video.convert('RGBA'))
             else:
-                im = white(album.thumbnail(item['path'],'image',(1120,740),item.get('rotation',0)))
+                im = white(album.thumbnail(item['path'],'image',(1120,740),item.get('rotation',0),item.get('mirror',False)))
             jpeg = io.BytesIO()
             im.save(jpeg,'JPEG',quality=87)
             encoded = base64.b64encode(jpeg.getvalue()).decode('ascii')
             stream.write((',' if idx else '')+json.dumps('data:image/jpeg;base64,'+encoded)+'\n')
-            col = idx % columns
-            if sheet is None:
-                sheet = Image.new('RGB',(1240,1754),'white')
-                y = 70
-                if pages_written == 0:
-                    draw = ImageDraw.Draw(sheet)
-                    width = max(1,draw.textlength(title,font=font))
-                    heading = font
-                    if width>1100 and font_path:
-                        heading = ImageFont.truetype(font_path,max(1,int(32*1100/width)))
-                    draw.text((620,y),title,font=heading,fill='#222222',anchor='mt')
-                    y += 80
-            im.thumbnail((card_w,card_h),Image.Resampling.LANCZOS)
-            x = left + col * (card_w + gap)
-            sheet.paste(im,(x+(card_w-im.width)//2,y+(card_h-im.height)//2))
-            if col == columns-1 or idx+1 == total:
-                y += card_h + gap
-                if y+card_h > 1684 or idx+1 == total:
-                    sheet.save(pdf,format='PDF',resolution=150,append=pages_written>0,title=title,quality=89)
-                    pages_written += 1
-                    sheet = None
-            progress(total+idx+1,2*total)
+            progress(total+(idx+1)//2,2*total)
         stream.write('];\n')
+    import album_pages
+    # Reuse already rendered video thumbnails when composing the PDF.
+    printable=dict(project,items=[dict(item,path=str(folder/'thumbs'/f'{i+1:05d}.png'),kind='image')
+                    if item['kind']=='video' else item for i,item in enumerate(items)],sort=album.SORTS[0])
+    area=(210,297)
+    pages=album_pages.layout(printable,area,True)
+    for n,page in enumerate(pages):
+        if cancelled():raise InterruptedError(_tr('中止しました。','Cancelled.'))
+        sheet=album_pages.render(printable,page,area,150/25.4,cancelled)
+        sheet.save(pdf,format='PDF',resolution=150,append=n>0,title=title,quality=89)
+        progress(total+total//2+round((total-total//2)*(n+1)/len(pages)),2*total)
     script = Path(__file__).with_name(_tr('album_pdf_browser.js','album_pdf_browser.en.js'))
     (folder/'album-pdf.js').write_bytes(script.read_bytes())
     index = folder/'index.html'

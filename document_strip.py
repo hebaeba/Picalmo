@@ -1,5 +1,6 @@
 """Scrollable document tabs. Page order and selection belong to the notebook."""
 import tkinter as tk
+from PIL import ImageTk
 from tkinter import font, ttk
 
 class DocumentStrip:
@@ -8,7 +9,7 @@ class DocumentStrip:
         self.book = documents.book
         self.frame = ttk.Frame(self.book.master)
         self.canvas = tk.Canvas(self.frame, height=30, width=1, borderwidth=0,
-                                highlightthickness=0, background='#e9edec')
+                                highlightthickness=0, background='#162125')
         self.canvas.pack(side='left', fill='both', expand=True)
         self.left = ttk.Button(self.frame,text='←',width=2,command=lambda:self.scroll(-1))
         self.right = ttk.Button(self.frame,text='→',width=2,command=lambda:self.scroll(1))
@@ -48,7 +49,7 @@ class DocumentStrip:
         end = 0
         for page in pages:
             label = self.book.tab(page,'text')
-            length = self.font.measure(label)+40
+            length = self.font.measure(label)+79
             self.tabs.append((page,label,end,end+length))
             end += length
         if end > width:
@@ -79,9 +80,18 @@ class DocumentStrip:
             l,r = l-self.offset,r-self.offset
             if r<=0 or l>=width:continue
             active = page==selected
-            color = 'white' if active else '#202b30'
-            c.create_rectangle(l,2,r-1,h,fill='#293337' if active else '#dce5e0',outline='#aabbb2')
-            c.create_text(l+9,h/2+1,text=label,font=self.font,anchor='w',fill=color)
+            color = 'white' if active else '#d6e3e1'
+            c.create_rectangle(l,2,r-1,h,fill='#35444a' if active else '#202c31',outline='#152329')
+            doc=self.docs.editors.get(page)
+            if active:c.create_line(l,2,r-1,2,fill='#9ce4c6',width=3)
+            if doc and doc.image:
+                if getattr(doc,'strip_source',None)!=id(doc.image):
+                    im=doc.image
+                    scale=min(34/im.width,23/im.height)
+                    doc.strip_icon=ImageTk.PhotoImage(im.resize((max(1,int(im.width*scale)),max(1,int(im.height*scale))),reducing_gap=3),master=c)
+                    doc.strip_source=id(im)
+                c.create_image(l+23,h/2+1,image=doc.strip_icon)
+            c.create_text(l+47,h/2+1,text=label,font=self.font,anchor='w',fill=color)
             c.create_text(r-13,h/2+1,text='×',font=self.font,fill=color)
 
     def scroll(self,direction):

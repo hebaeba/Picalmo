@@ -75,6 +75,14 @@
     try {
       const photos = await loadPhotos().catch(() => []);
       const images = [];
+      const cover = document.getElementById('album-cover');
+      if (cover) {
+        const poster = new Image();
+        poster.src = cover.src;
+        poster.style.cssText = 'display:block;margin:auto;max-width:100%;max-height:94vh;break-after:page';
+        section.prepend(poster);
+        images.push(poster);
+      }
       for (const {img,note} of entries()) {
         const figure = document.createElement('figure');
         const picture = new Image();
@@ -170,6 +178,12 @@
         reset();
       };
       reset();
+      const cover = document.getElementById('album-cover');
+      if (cover) {
+        await cover.decode();
+        c.drawImage(cover,0,0,W,H);
+        await flush();
+      }
       c.font = 'bold 38px sans-serif';
       c.fillText(name,W/2,y+36,W-2*margin);
       c.font = '26px sans-serif';

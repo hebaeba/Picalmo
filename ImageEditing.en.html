@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Image Editor — Picalmo</title><style>body{max-width:52rem;margin:2rem auto;padding:0 1.2rem 3rem;color:#203335;font:1rem/1.65 'Segoe UI',sans-serif}header{border-bottom:3px solid #18746a}header p{margin:0;color:#17675f}h1{margin:.2rem 0 .8rem}h2{color:#175e56;margin:1.7rem 0 .4rem}table{border-collapse:collapse}td,th{padding:.35rem 1rem .35rem 0;text-align:left;border-bottom:1px solid #c9d7d3}kbd{white-space:nowrap}a{color:#175e56}</style></head><body>
-<header><p>Picalmo v1.0</p><h1>Image Editor</h1></header>
+<header><p>Picalmo v1.1</p><h1>Image Editor</h1></header>
+<h2>Quick actions</h2><figure><a href="guide_images/editor11.en.png"><img src="guide_images/editor11.en.png" alt="Quick actions" style="max-width:100%;height:auto;display:block;margin:auto"></a></figure><p>Click Choose… in Quick actions. Check the commands you want to display and click Apply. You can clear all the boxes. Your selection applies to every image tab and is saved for the next session. Choose Defaults and Apply to restore the original four commands.</p><figure><a href="guide_images/choose11.en.png"><img src="guide_images/choose11.en.png" alt="Quick actions" style="max-width:100%;height:auto;display:block;margin:auto"></a></figure><p>All commands remain available in the menus. Toggle the sidebar using ◧. Confirming a scale change resizes the image itself.</p>
+
 <p><a href="Picalmo-Manual.en.pdf" download>Download the three English guides (PDF)</a></p>
 <p><a href="#keys">Keyboard shortcuts</a> · <a href="ImageEditing.html" lang="ja">日本語</a></p>
 <p>In Copy selection, Retouch, Fill and erase and other canvas tools, use the wheel or Zoom level slider to zoom. Right-drag to pan. Zoom changes only the view.</p>
@@ -10,6 +12,9 @@
 <p>Image tabs appear when you open or create an image. Drag a tab label and release it over another tab to reorder. Click × to close just that image. Finish closes all image tabs. Choose Undo immediately afterward to restore the workspace and its tab order.</p>
 <h2>Open, edit and save</h2>
 <p>Choose File → Open image (Ctrl+O). The right panel shows the current image dimensions. Choose File → Save as to set the name, destination and format. For JPEG, drag the compression slider to compare the estimated file size. Transparent areas require PNG, GIF or WebP.</p>
+<h2>Send the current photo</h2>
+<p>Confirm pending edits, then choose File → Add to album or Add to slideshow. Unsaved edits are saved in a new Picalmo- folder as PNG copies. Keep it in place for projects. Later edits are independent. For a new slideshow, finish the setup steps to add the photo.</p>
+<p>Finish (Ctrl+W) clears the current workspace and returns to the previous tab. Save your changes first. If you cancel the discard prompt, you stay on the current tab. Edits do not automatically replace the source photo.</p>
 <h2>Select, copy and paste</h2>
 <p>Under Edit, use Crop or Copy selection to draw a rectangle, square, ellipse, circle or freehand outline. Apply the crop, save the selected piece, or paste it elsewhere. Copy puts the full image on the Windows clipboard and in the application. When pasting, drag the image or its corner handles, then choose Apply placement.</p>
 <p>To copy from tab A to tab B, use Copy selection (Ctrl+Shift+C) in A and select Picalmo. Switch to B, choose Paste (Ctrl+V), select Picalmo, position the image and apply. This copy remains available after closing A and is cleared when you exit the app. Use Windows clipboard for other apps. Save the image to keep a file.</p>
@@ -19,12 +24,28 @@
 <h2>Resize and transform</h2>
 <p>Choose Transform → Resize and enter dimensions or a percentage. Keep aspect ratio updates the other dimension for you. In Batch resize, add the images, rotate selected photos, choose the longest edge or a fixed size, then choose the output folder and format. To straighten an image, draw along an edge that should be horizontal or vertical. Drag to adjust perspective or curl a corner. Join images by dragging one against the other; split an image using either divider or both.</p>
 <h2>Color, repair and draw</h2>
-<p>Image → Brightness and quality previews your adjustments, including auto correction and neutral-point color correction. For selective edits, mark a working area first. Use Retouch on blemishes and scratches, or Fill and erase with a brush or contiguous color. Under Draw, insert text or a shape, then drag it into place before applying.</p>
+<p>Image → Brightness and quality previews your adjustments, including auto correction and neutral-point color correction. For selective edits, mark a working area first. Use Retouch on blemishes and scratches, or Fill and erase with a brush or contiguous color. Select Color and click the swatch to choose a fill, or choose Transparent to erase pixels. These options also switch between Fill and Eraser. Under Draw, insert text or a shape, then drag it into place before applying. Choose Fill interior for a solid shape or Transparent interior for an outline that shows the photo beneath. Use an outline width of at least 1 px for a transparent interior.</p>
+<h3>Backlight and mosaic</h3>
+<p>In Image → Brightness and quality, raise Backlight to lighten shaded faces while protecting highlights. In Image → Mosaic, choose a shape and drag over one or more areas. Block size affects all regions. Undo removes the last region. Click Apply to finish. Use an opaque fill for sensitive information.</p>
+<h2 id="canvas-size">Canvas size</h2><p>Choose Transform → Canvas size (Ctrl+Alt+C). Enter the final width and height in pixels. The original stays at its current scale. The center dot adds space evenly. To add 100 px to the right only, increase the width by 100 and choose the middle-left arrow.</p><figure><img src="guide_images/canvas-size.en.png" alt="Center anchor and transparent margins" style="display:block;margin:auto;max-width:100%;width:320px;height:auto"></figure>
+<p>Choose a color or keep transparent margins and save as PNG. If you shrink the canvas, confirm before pixels outside it are cropped.</p>
+<h2 id="red-eye">Red-eye correction</h2><p>Choose Image → Red-eye correction (Shift+E). Zoom with the wheel. Drag from the upper left to the lower right around one red pupil at a time. Here the left pupil has been corrected.</p><figure><img src="guide_images/red-eye.en.png" alt="Select the second pupil" style="display:block;margin:auto;max-width:100%;width:800px;height:auto"></figure>
+<p>Release to reduce red inside the oval. To soften the effect, undo, lower the strength and repeat. Click Apply when finished.</p>
+<h2 id="remove">Remove object</h2><p>Choose Image → Remove object (Shift+J). Paint just beyond the edges of the object. The red area marks what will be replaced. Use Erase mask to correct the selection.</p><figure><img src="guide_images/remove-object.en.png" alt="Red mask over an object" style="display:block;max-width:100%;height:auto"></figure>
+<p>Try Texture for grass or gravel and Smooth for sky or walls. Click Preview removal, then confirm. Large people or objects crossing detailed edges can leave visible patches. Undo to adjust the mask or finish with Clone brush.</p>
+<h2 id="clone">Clone brush</h2><p>Choose Image → Clone brush (S). Ctrl-click the source or choose Pick source and click. Drag over the destination. The cyan circle tracks the source at a fixed distance from your brush.</p><figure><img src="guide_images/clone-brush.en.png" alt="Copying a white dot to the right" style="display:block;max-width:100%;height:auto"></figure>
+<p>Reduce opacity to blend edges. Ctrl-click again to change the source. Confirm to apply the result.</p>
 <h2>Review matching photos</h2>
 <p>File → Find matching images compares selected photos and proposes groups. Review the thumbnails and uncheck false matches. Number files renames the checked originals with matching group numbers. Click a skipped file to view its thumbnail and the reason it could not be compared.</p>
 <h2>Print and undo</h2>
 <p>File → Print opens the page layout. Add several photos, drag a photo to move it or a corner to resize it. Set widths for one or several photos in mm or percent. Undo reverses the last edit, Redo reapplies it, Revert to original restores the opened photo, and Finish clears the workspace.</p>
+<h2>Autosave and recovery</h2><p>About every 30 seconds Picalmo saves confirmed, unsaved edits and modified album and slideshow settings separately from your files. After an unexpected shutdown, choose Yes to restore the last completed backup, No to delete it or Cancel to keep it for later.</p><p>Save recovered work before closing. A normal exit clears the current session backup. Changes since the last backup, unconfirmed dialog edits and undo history are excluded. Keep the original photos and audio in place.</p>
 <h2 id="keys">Keyboard shortcuts</h2><table><tr><th>Action</th><th>Shortcut</th></tr>
+<tr><td>Add to album</td><td><kbd>Ctrl+Alt+A</kbd></td></tr>
+<tr><td>Add to slideshow</td><td><kbd>Ctrl+Alt+S</kbd></td></tr>
+<tr><td>Canvas size</td><td><kbd>Ctrl+Alt+C</kbd></td></tr><tr><td>Red-eye correction</td><td><kbd>Shift+E</kbd></td></tr>
+<tr><td>Remove object</td><td><kbd>Shift+J</kbd></td></tr><tr><td>Clone brush</td><td><kbd>S</kbd></td></tr>
+<tr><td>Mosaic</td><td><kbd>M</kbd></td></tr>
 <tr><td>Find matching images</td><td><kbd>Ctrl+Alt+D</kbd></td></tr>
 <tr><td>Print</td><td><kbd>Ctrl+P</kbd></td></tr>
 <tr><td>Retouch</td><td><kbd>J</kbd></td></tr>

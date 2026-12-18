@@ -19,7 +19,7 @@ def folder_name(name):
     return name
 
 def default_album():
-    return {'version':1,'title':_tr('新しいアルバム', 'New album'),'thumb_width':240,'thumb_height':180,'sort':SORTS[0],'descending':False,'items':[]}
+    return {'version':1,'title':_tr('新しいアルバム', 'New album'),'thumb_width':240,'thumb_height':180,'sort':SORTS[0],'descending':False,'items':[],'cover_bg':'#153b43','subtitle':'','compression':None}
 
 def date_value(value):
     if not value:return ''
@@ -84,7 +84,7 @@ def load(path):
 def image_full(path):
     with Image.open(path) as im:return ImageOps.exif_transpose(im).convert('RGBA')
 
-def thumbnail(path,kind,size,rotation=0):
+def thumbnail(path,kind,size,rotation=0,mirror=False):
     if kind=='video':
         data=E.run([E.binary('ffmpeg'),'-v','error','-i',str(path),'-map','0:V:0','-frames:v','1','-vf',f'scale={size[0]}:{size[1]}:force_original_aspect_ratio=decrease','-f','image2pipe','-vcodec','png','-threads','1','-'])
         import io
@@ -92,6 +92,7 @@ def thumbnail(path,kind,size,rotation=0):
     else:
         result=image_full(path)
         if rotation:result=result.rotate(-rotation,expand=True)
+        if mirror:result=ImageOps.mirror(result)
     result.thumbnail(size,Image.Resampling.LANCZOS)
     return result
 
@@ -105,6 +106,8 @@ body {
   background: #f5f6f8;
   color: #20242a;
 }
+
+#photos { scroll-margin-top: 100px; }
 
 header {
   position: sticky;
@@ -234,6 +237,58 @@ footer {
   object-fit: contain;
 }
 
+#photo-playback {
+  position: fixed;
+  z-index: 10;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid #ffffff80;
+  background: #142326f5;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px #0006;
+  white-space: nowrap;
+}
+#photo-playback button,
+#photo-playback select {
+  font: 600 16px system-ui, sans-serif;
+  border: 0;
+  color: #142326;
+  background: #fff;
+  border-radius: 5px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+#photo-playback button:enabled {
+  background: #a5eed0;
+}
+#photo-playback button:disabled,
+#photo-playback select:disabled {
+  background: #d0d8da;
+  color: #455258;
+  opacity: 1;
+  cursor: default;
+}
+#photo-playback button:enabled:hover {
+  background: #cdffea;
+}
+@media (max-width: 500px) {
+  #photo-playback {
+    top: max(56px, env(safe-area-inset-top));
+    gap: 3px;
+    padding: 4px;
+  }
+  #photo-playback button,
+  #photo-playback select {
+    font-size: 14px;
+    padding: 6px;
+  }
+}
+
 .viewer.actual {
   display: block;
   overflow: auto;
@@ -348,6 +403,7 @@ notes.forEach((note, i) => {
     const draft = localStorage.getItem(key(i));
     if (draft !== null) note.value = draft;
   } catch {}
+  if (note.value) note.rows = Math.min(6, Math.max(1, note.value.split('\n').length, Math.ceil(note.scrollHeight/24)));
   note.addEventListener('input', () => {
     try {
       localStorage.setItem(key(i), note.value);
@@ -385,7 +441,7 @@ if CURRENT == 'en':
 
 def esc(s):return html.escape(str(s),quote=True)
 def page(title, body):
-    return f"""{_tr('<!doctype html>\n<html lang="ja">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>', '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>')}{esc(title)}</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n{body}\n</body>\n</html>\n"""
+    return f"""{_tr('<!doctype html>\n<html lang="ja">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>', '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>')}{esc(title)}</title>\n  <link rel="stylesheet" href="style.css?v=108">\n</head>\n<body>\n{body}\n</body>\n</html>\n"""
 
 ICONS = {
     'grid-link': 'M2 2h12v12H2z M18 2h12v12H18z M2 18h12v12H2z M18 18h12v12H18z',
@@ -401,7 +457,51 @@ def viewer_link(action, title, url):
     </svg>
   </a>"""
 
-VIEWER_JS = r"""const back = document.querySelector('.grid-link');
+VIEWER_JS = r"""const play = document.querySelector('#play');
+const pause = document.querySelector('#pause');
+const interval = document.querySelector('#interval');
+const nextPhoto = document.querySelector('.next');
+if (play && !play.disabled) {
+  const incoming = location.hash.slice(1);
+  let timer = null;
+  let interacted = false;
+  const resume = [...interval.options].some(o => o.value === incoming);
+  if (resume) interval.value = incoming;
+  function setRunning(active) {
+    clearTimeout(timer);
+    timer = null;
+    play.disabled = active;
+    pause.disabled = !active;
+    if (active && nextPhoto) {
+      timer = setTimeout(() => {
+        location.replace(nextPhoto.href + '#' + interval.value);
+      }, Number(interval.value) * 1000);
+    }
+  }
+  play.addEventListener('click', () => {
+    interacted = true;
+    if (nextPhoto) setRunning(true);
+    else location.replace(play.dataset.first + '#' + interval.value);
+  });
+  pause.addEventListener('click', () => {
+    interacted = true;
+    setRunning(false);
+  });
+  interval.addEventListener('change', () => {
+    interacted = true;
+    setRunning(timer !== null);
+  });
+  window.addEventListener('pagehide', () => setRunning(false));
+  window.addEventListener('load', () => {
+    if (!interacted && resume && nextPhoto) setRunning(true);
+  });
+  document.querySelector('#zoom')?.addEventListener('click', () => {
+    interacted = true;
+    setRunning(false);
+  });
+}
+
+const back = document.querySelector('.grid-link');
 for (const action of ['grid-link', 'exit']) {
   document.querySelector('.' + action).addEventListener('click', event => {
     if (!window.opener || window.opener.closed) return;
@@ -445,13 +545,21 @@ def export(p,target,progress=lambda *_:None,cancel=lambda:False):
     try:
         for folder in ('originals','thumbs','media'):(tmp/folder).mkdir()
         (tmp/'style.css').write_text(CSS,encoding='utf-8'); cards=[]; q=copy.deepcopy(p);q['items']=[];q['sort']=SORTS[0]
+        import album_tools
+        import base64,io
+        cover=album_tools.get_cover(p)
+        q['compression']=None
         n=len(items)
+        first_photo=next((k for k,item in enumerate(items,1) if item['kind']=='image'),None)
         for j,i in enumerate(items,1):
             if cancel():raise InterruptedError(_tr('中止しました。', 'Cancelled.'))
             src=Path(i['path']);prefix=f'{j:05d}';suffix=src.suffix.lower()
             if not re.fullmatch(r'\.[a-z0-9]{1,8}',suffix):suffix='.bin'
-            original=f'originals/{prefix}{suffix}';shutil.copy2(src,tmp/original)
-            thumb=f'thumbs/{prefix}.png';thumbnail(src,i['kind'],(w,h),i.get('rotation',0)).save(tmp/thumb)
+            reduced=album_tools.export_photo(src,tmp/'originals',prefix,p.get('compression')) if i['kind']=='image' else None
+            if reduced:suffix=reduced.suffix
+            original=f'originals/{prefix}{suffix}'
+            if not reduced:shutil.copy2(src,tmp/original)
+            thumb=f'thumbs/{prefix}.png';thumbnail(src,i['kind'],(w,h),i.get('rotation',0),i.get('mirror',False)).save(tmp/thumb)
             media=original; name=i.get('name',src.name); viewer=f'item-{prefix}.html'; label=_tr('動画', 'Video') if i['kind']=='video' else _tr('画像', 'Image')
             if i['kind']=='video':
                 # All video formats get a browser-friendly playback copy; keep source separately.
@@ -474,17 +582,18 @@ def export(p,target,progress=lambda *_:None,cancel=lambda:False):
                     media=f'media/{prefix}.png';image_full(src).save(tmp/media)
                 rotation = i.get('rotation',0)
                 content=f'<img id="full" src="{media}" alt="{esc(name)}">'
-                if rotation:
+                if rotation or i.get("mirror"):
                     # Keep animated images live by rotating the browser's image element.
                     with Image.open(tmp/media) as im:
                         iw, ih = im.size
                         if im.getexif().get(274,1) in (5,6,7,8):
                             iw, ih = ih, iw
                     sw, sh = (ih,iw) if rotation in (90,270) else (iw,ih)
-                    tx, ty = {90:(ih,0),180:(iw,ih),270:(0,iw)}[rotation]
+                    flip = f"translate({sw} 0) scale(-1 1) " if i.get("mirror") else ""
+                    tx, ty = {0:(0,0),90:(ih,0),180:(iw,ih),270:(0,iw)}[rotation]
                     content = (f'<svg id="full" role="img" aria-label="{esc(name)}" width="{sw}" height="{sh}" '
                                f'viewBox="0 0 {sw} {sh}">\n    <image href="{media}" width="{iw}" height="{ih}" '
-                               f'transform="translate({tx} {ty}) rotate({rotation})"/>\n  </svg>')
+                               f'transform="{flip}translate({tx} {ty}) rotate({rotation})"/>\n  </svg>')
             anchor = f'photo-{prefix}'
             links = [viewer_link('grid-link',_tr('閲覧しているアルバムに戻る', 'Return to album'),f'index.html#{anchor}'),
                      viewer_link('exit',_tr('アルバム終了', 'Exit album'),'finished.html')]
@@ -495,15 +604,43 @@ def export(p,target,progress=lambda *_:None,cancel=lambda:False):
             zoom = _tr('<button id="zoom" type="button">原寸 / 画面に収める</button>', '<button id="zoom" type="button">Actual size / Fit to screen</button>') if i['kind']=='image' else ''
             options = 'options video-options' if i['kind']=='video' else 'options'
             dates = f"{_tr('撮影：', 'Taken: ')}{esc(i.get('captured') or _tr('不明', 'Unknown'))}{_tr('\u3000更新：', ' · Modified: ')}{esc(i.get('modified') or _tr('不明', 'Unknown'))}"
+            if i['kind']=='image':
+                play = _tr('▶ 自動送り','▶ Play')
+                pause = _tr('Ⅱ 一時停止','Ⅱ Pause')
+                interval = _tr('表示時間','Interval')
+                unit = _tr('秒',' s')
+                choices = ''.join(f'<option value="{v}"{" selected" if v==5 else ""}>{v}{unit}</option>' for v in (3,5,8,10,15))
+                disabled = ' disabled' if j==n and first_photo==j else ''
+                hint = (_tr('先頭の写真から再生','Play from first photo') if j==n else play)
+                if disabled:
+                    hint = _tr('次の写真がありません','No next photo')
+                links.append(f"""  <div id="photo-playback" role="group" aria-label="{play}">
+    <button type="button" id="play" title="{hint}" data-first="item-{first_photo:05d}.html"{disabled}>{play}</button>
+    <button type="button" id="pause" disabled>{pause}</button>
+    <select id="interval" aria-label="{interval}"{disabled}>{choices}</select>
+  </div>""")
             controls = '\n'.join(links)
-            body = f'''<main class="viewer">\n  {content}{_tr('\n</main>\n<nav aria-label="アルバムの操作">\n', '\n</main>\n<nav aria-label="Album navigation">\n')}{controls}\n</nav>\n<details class="{options}">\n  <summary>{j} / {n}</summary>\n  <p>{esc(name)}</p>\n  <p>{dates}</p>\n  {zoom}\n  <a href="{original}" download="{esc(name)}{_tr('">元ファイルを保存</a>\n</details>\n<script src="viewer.js"></script>', '">Save original file</a>\n</details>\n<script src="viewer.js"></script>')}'''
+            body = f'''<main class="viewer">\n  {content}{_tr('\n</main>\n<nav aria-label="アルバムの操作">\n', '\n</main>\n<nav aria-label="Album navigation">\n')}{controls}\n</nav>\n<details class="{options}">\n  <summary>{j} / {n}</summary>\n  <p>{esc(name)}</p>\n  <p>{dates}</p>\n  {zoom}\n  <a href="{original}" download="{esc(name)}{_tr('">元ファイルを保存</a>\n</details>\n<script src="viewer.js?v=106"></script>', '">Save original file</a>\n</details>\n<script src="viewer.js?v=106"></script>')}'''
+            if reduced:
+                download=esc(Path(name).stem+suffix)
+                body=body.replace(f'download="{esc(name)}"',f'download="{download}"').replace(
+                    _tr('元ファイルを保存','Save original file'),_tr('圧縮画像を保存','Save compressed image'))
             (tmp/viewer).write_text(page(name,body),encoding='utf-8')
             badge = _tr('<span class="badge">▶ 動画</span>', '<span class="badge">▶ Video</span>') if i['kind']=='video' else ''
             cards.append(f'''    <article class="card">\n      <a class="thumb" id="{anchor}" href="{viewer}" target="_blank" rel="noopener">\n        <img loading="lazy" src="{thumb}" alt="{esc(name)}">\n        {badge}\n      </a>\n      <textarea class="note" rows="1" aria-label="{j}{_tr('番目の素材のメモ"></textarea>\n    </article>', ': Notes"></textarea>\n    </article>')}''')
-            q['items'].append(dict(i,path=str(tmp/original)));progress(j,n)
+            description=i.get('description','')
+            if description:
+                cards[-1]=cards[-1].replace('</textarea>',esc(description)+'</textarea>',1)
+            q['items'].append(dict(i,path=str(tmp/original),name=Path(name).stem+suffix if reduced else name));progress(j,n)
         if cancel():raise InterruptedError(_tr('中止しました。', 'Cancelled.'))
         gallery = '\n'.join(cards)
         body = f"""<header>\n  <h1>{esc(p['title'])}</h1>\n  <div class="meta">{n}{_tr('点・', ' items · ')}{esc(p['sort'])}{_tr('\u3000縮小画像をクリックすると別画面で表示</div>\n</header>\n<main>\n  <div class="gallery" data-album="', ' · Click a thumbnail to open the viewer</div>\n</header>\n<main>\n  <div class="gallery" data-album="')}{uuid.uuid4().hex}" style="--width: {w}px; --height: {h}px">\n{gallery}{_tr('\n  </div>\n</main>\n<footer>\n  <button id="save-notes" type="button">記入内容を含めて保存</button>\n  <span id="note-status" role="status"></span>\n</footer>\n<script src="notes.js"></script>', '\n  </div>\n</main>\n<footer>\n  <button id="save-notes" type="button">Save with notes</button>\n  <span id="note-status" role="status"></span>\n</footer>\n<script src="notes.js"></script>')}"""
+        if cover:
+            data=io.BytesIO()
+            cover.save(data,'JPEG',quality=91)
+            uri=base64.b64encode(data.getvalue()).decode('ascii')
+            poster=f'<a href="#photos"><img id="album-cover" alt="{esc(p["title"])}" style="display:block;margin:16px auto;max-width:96%;max-height:80vh" src="data:image/jpeg;base64,{uri}"></a>\n'
+            body=body.replace('<main>', '<main>\n'+poster,1).replace('<div class="gallery"','<div id="photos" class="gallery"',1)
         (tmp/'viewer.js').write_text(VIEWER_JS,encoding='utf-8')
         (tmp/'finished.html').write_text(page(p['title'],_tr('<main>\n  <p>アルバムの閲覧を終了しました。この画面を閉じてください。</p>\n</main>', '<main>\n  <p>You have finished viewing the album. You can close this page.</p>\n</main>')),encoding='utf-8')
         (tmp/'notes.js').write_text(NOTES_JS,encoding='utf-8')

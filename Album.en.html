@@ -1,18 +1,29 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Album — Picalmo</title><style>body{max-width:52rem;margin:2rem auto;padding:0 1.2rem 3rem;color:#203335;font:1rem/1.65 'Segoe UI',sans-serif}header{border-bottom:3px solid #18746a}header p{margin:0;color:#17675f}h1{margin:.2rem 0 .8rem}h2{color:#175e56;margin:1.7rem 0 .4rem}table{border-collapse:collapse}td,th{padding:.35rem 1rem .35rem 0;text-align:left;border-bottom:1px solid #c9d7d3}kbd{white-space:nowrap}a{color:#175e56}</style></head><body>
-<header><p>Picalmo v1.0</p><h1>Album</h1></header>
+<header><p>Picalmo v1.1</p><h1>Album</h1></header>
 <p><a href="Picalmo-Manual.en.pdf" download>Download the three English guides (PDF)</a></p>
 <p><a href="#keys">Keyboard shortcuts</a> · <a href="Album.html" lang="ja">日本語</a></p>
 <h2>Add and arrange media</h2>
-<p>Choose Add media or drag photos and videos into the list. Ctrl-click to select individual items or Shift-click for a range. Move the selection to the first or last position, or up and down. Rotate selected photos in the preview. Remove from list keeps the original files.</p>
-<figure><a href="guide_images/album-order.en.png"><img src="guide_images/album-order.en.png" alt="Select photos and use First, Up, Down or Last to change their order." style="display:block;max-width:100%;height:auto"></a><figcaption>Select photos and use First, Up, Down or Last to change their order.</figcaption></figure>
+<p>Choose Add media or drag photos and videos into the list. Ctrl-click to select individual items or Shift-click for a range. Move the selection to the first or last position, or up and down. Use the rotation buttons or Flip H below the preview to transform all selected photos. Click Flip H again to reverse the flip. The album viewer, PDF and printout show the result. Original files stay intact. Remove from list keeps the original files.</p>
+<figure><a href="guide_images/album11.en.png"><img src="guide_images/album11.en.png" alt="Photo description" style="max-width:100%;height:auto;display:block;margin:auto"></a></figure><h3>Photo description</h3><p>Select one photo in Tiles or List and type in Photo description on the right. Press Enter with the photo selected to focus the field. Multiple selection disables this field. Descriptions follow their photos when reordered and are kept on replacement.</p><p>Save project (Ctrl+S) keeps descriptions in the .psa project. Create album includes them in HTML and PDF. They also appear on printouts. Changes made by readers in the browser are not imported into the project automatically.</p>
 <h2>Set up the album</h2>
-<p>Enter the album title and thumbnail dimensions. The initial thumbnail frame is 240 × 180 px. Select manual order, file date or date taken. Oldest first is selected for a new album. Save project (.psa) keeps an editable list of your media. Keep the files it refers to accessible.</p>
+<p>Click Change settings and enter the album title and thumbnail dimensions. The initial thumbnail frame is 240 × 180 px. Select manual order, file date or date taken. Oldest first is selected for a new album. Save project (.psa) keeps an editable list of your media. Keep the files it refers to accessible.</p>
+<h2 id="album-tools">Replace a photo and create a cover</h2><p>Use Photos / Cover above the list.</p>
+<p>Select one photo and choose Replace photo. The list switches to manual order to preserve its position. Replacement keeps the cover assignment and resets rotation and mirroring. Reader notes saved in an older index.html are not imported automatically. Keep that file.</p><h3>Create cover</h3><p>Select one picture and choose Create cover. Click Change settings and enter the album title, subtitle or date, and choose a background color. The photo remains in the list. The cover appears at the top of the HTML album and on the first page of the PDF and printout. Click the cover to jump to the gallery. Remove cover keeps the photo in the list.</p><figure><img src="guide_images/album-cover.en.png" alt="Cover preview" style="display:block;margin:auto;max-width:100%;width:315px;height:auto"></figure>
+<h3>Compress photos</h3><p>Choose Compress photos, enable compression, select the JPEG compression level and maximum long edge, then click Apply. Create the album as usual. Only copies in the new album are processed.</p><figure><img src="guide_images/compress.en.png" alt="JPEG compression and long edge" style="display:block;margin:auto;max-width:100%;width:390px;height:auto"></figure>
+<p>Zero keeps the dimensions. Smaller images are never enlarged. Transparent images use PNG. Other stills use JPEG. If a file needs no resizing and compression would not reduce it, its original is copied. Videos and multi-frame files are skipped. Uncheck the option and apply to disable compression.</p>
 <h2>Create and share</h2>
-<p>Choose Create album, open in browser and save PDF, then choose the destination and album folder name. Open index.html to view the finished album. Share the full album folder, including images and scripts, to let others browse it offline. A standalone PDF is also created.</p>
+<p>Choose Create album, then choose the destination and album folder name. Open index.html to view the finished album. Share the full album folder, including images and scripts, to let others browse it offline. A standalone PDF is also created.</p>
 <h2>View, annotate and print</h2>
 <p>Click a thumbnail to open the viewer. Use the arrow keys to move between items or the grid button to return. Readers can type a note below each thumbnail and resize the note field. Choose Save with notes to download an index.html containing the notes. Save as PDF includes the current notes; Print album opens the browser print dialog. The Album workspace also has its own Print command.</p>
+<h2>Send to another tab</h2>
+<p>Choose Edit to edit selected photos or add selected or all photos to the slideshow in album order. Videos are excluded. Rotated and flipped images retain their orientation. Keep the PNG copies used by the slideshow.</p>
+<p>Finish (Ctrl+W) clears the current workspace and returns to the previous tab. Save your changes first. If you cancel the discard prompt, you stay on the current tab. Edits do not automatically replace the source photo.</p>
+<h2>Automatic playback</h2>
+<p>Open the exported index.html in a browser and click a thumbnail. Play and Pause appear together at the top center. The active button is green. Choose 3, 5, 8, 10 or 15 seconds (default 5). Playback stops at a video or the last photo. Press Play on the last photo to restart from the first photo. The controls are disabled for a single photo. Export older albums to a new folder.</p>
+<figure><img src="guide_images/album-play.en.png" alt="Play and pause" style="max-width:100%;height:auto"></figure>
+<h2>Autosave and recovery</h2><p>About every 30 seconds Picalmo saves confirmed, unsaved edits and modified album and slideshow settings separately from your files. After an unexpected shutdown, choose Yes to restore the last completed backup, No to delete it or Cancel to keep it for later.</p><p>Save recovered work before closing. A normal exit clears the current session backup. Changes since the last backup, unconfirmed dialog edits and undo history are excluded. Keep the original photos and audio in place.</p>
 <h2 id="keys">Keyboard shortcuts</h2><table><tr><th>Action</th><th>Shortcut</th></tr>
 <tr><td>Keyboard shortcuts</td><td><kbd>F2</kbd></td></tr>
 <tr><td>Print</td><td><kbd>Ctrl+P</kbd></td></tr>
@@ -27,7 +38,7 @@
 <tr><td>↑</td><td><kbd>Alt+Up</kbd></td></tr>
 <tr><td>↓</td><td><kbd>Alt+Down</kbd></td></tr>
 <tr><td>Last</td><td><kbd>Alt+End</kbd></td></tr>
-<tr><td>Create album, open in browser and save PDF</td><td><kbd>Ctrl+E</kbd></td></tr>
+<tr><td>Create album</td><td><kbd>Ctrl+E</kbd></td></tr>
 </table>
 <p>Use Language / 言語 at the upper right to change the language for the next session.</p>
 </body></html>
