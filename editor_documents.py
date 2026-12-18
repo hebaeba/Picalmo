@@ -124,6 +124,7 @@ class Documents:
         current.original = current.image = image
         current.path = path
         current.dirty = path is None
+        current.hint.set('')
         current.display()
 
     def close(self, editor):
@@ -146,11 +147,11 @@ class Documents:
         editor.toolbar.destroy()
 
     def finish(self, active):
-        if self.saved_session or any(editor.busy for editor in self.editors.values()):
-            return
+        if any(editor.busy for editor in self.editors.values()):
+            return False
         order = self.book.tabs()
-        if not order and active.batch_panel is None:
-            return
+        if self.saved_session or (not order and active.batch_panel is None):
+            return True
         selected = self.book.select()
         if not self.confirm_all():
             if selected:
@@ -165,6 +166,7 @@ class Documents:
         active.page.pack(fill='both',expand=True)
         self.activate()
         active.finish_current()
+        return True
 
     def restore(self, active):
         if self.saved_session is None:

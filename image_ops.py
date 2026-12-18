@@ -15,9 +15,15 @@ def read_image(path):
 
 
 def adjust(image, values, preview_scale=1):
-    brightness, contrast, blur, sharpness, softness = values
+    brightness, contrast, blur, sharpness, softness = values[:5]
     alpha = image.getchannel('A')
     rgb = image.convert('RGB')
+    if len(values)>5 and values[5]:
+        # Lift shadows with a luminance mask. Leave the brightest quarter unchanged.
+        strength=values[5]/100
+        mask=rgb.convert('L').point([round(255*strength*max(0,1-i/192)**1.45) for i in range(256)])
+        curve=[round(255*(i/255)**0.52) for i in range(256)]
+        rgb=Image.composite(rgb.point(curve*3),rgb,mask)
     for factor, enhancer in ((brightness, ImageEnhance.Brightness),
                              (contrast, ImageEnhance.Contrast),
                              (sharpness, ImageEnhance.Sharpness)):

@@ -10,6 +10,8 @@ from output_controls import help_on_hover
 
 from PIL import Image, ImageTk
 import engine
+from region_tools import MosaicWindow
+from retouch import Brush
 import image_ops as ops
 import workspace_style as ws
 import shortcuts
@@ -91,7 +93,15 @@ class ImageEditor:
             self.single_panel.bind('<Unmap>',lambda event:bar.pack_forget())
         self.menu_commands = {}
         self.group_buttons = {}
+        from canvas_tools import RedEye,canvas_dialog
         actions_by_name = {
+            _tr('赤目補正','Red-eye correction'):lambda:self.launch_region(lambda:RedEye(self)),
+            _tr('キャンバスサイズ変更','Canvas size'):lambda:self.launch_region(lambda:canvas_dialog(self)),
+            _tr('アルバムに追加','Add to album'):lambda:app.send_to('editor','album'),
+            _tr('スライドショウに追加','Add to slideshow'):lambda:app.send_to('editor','slide'),
+            _tr('不要物の消去','Remove object'):lambda:self.launch_region(lambda:Brush(self)),
+            _tr('複製ブラシ','Clone brush'):lambda:self.launch_region(lambda:Brush(self,True)),
+            _tr('モザイク','Mosaic'):lambda:self.launch_region(lambda:MosaicWindow(self)),
             _tr('新規作成', 'New image'):self.new_image, _tr('画像タブを閉じる', 'Close image tab'):lambda:app.documents.close(self),
             _tr('画像を開く', 'Open image'):self.open, _tr('名前を付けて保存', 'Save as'):self.save, _tr('印刷', 'Print'):self.print_photo,
             _tr('同一画像の抽出', 'Find matching images'):lambda:open_duplicates(self),
@@ -111,8 +121,8 @@ class ImageEditor:
             _tr('説明書', 'Manual'):lambda:app.manual('ImageEditing.html'),_tr('ショートカットキー', 'Keyboard shortcuts'):self.shortcut_list,
         }
         for letter,(group,names) in shortcuts.GROUPS.items():
-            label=f'{group}({letter})'
-            button=ttk.Menubutton(bar,text=label,width=0)
+            label=group
+            button=ttk.Menubutton(bar,text=label,width=0,style='Flat.TMenubutton')
             button.pack(side='left',padx=1)
             help_on_hover(button,_tr('・', ' · ').join(names)+f'（Alt+{letter}）')
             menu=tk.Menu(button,tearoff=False)
@@ -133,7 +143,7 @@ class ImageEditor:
         self.finish_button = self.action_button(actions,_tr('作業終了', 'Finish'),self.finish_work)
         help_on_hover(self.finish_button,_tr('画像編集を初期状態に戻します。直後は取り消すで復元できます。', 'Finish editing and reset the workspace. Undo restores your last session.'))
         size_bar = ttk.Frame(page)
-        ttk.Label(size_bar,textvariable=self.info,anchor='e').pack(side='right')
+
         self.palette=tk.Toplevel(page)
         self.palette.withdraw()
         self.palette.transient(self.root)
@@ -165,7 +175,7 @@ class ImageEditor:
         self.clip_button = btn(self.crop_controls,_tr('切り抜き片を保存', 'Save cropped area'),self.save_clip)
         self.apply_button = btn(footer,_tr('配置を確定', 'Apply placement'),self.finish_placement)
         btn(footer,_tr('ツールを閉じる', 'Close tool'),self.end_tool)
-        size_bar.pack(side='bottom',fill='x',padx=6)
+        size_bar.pack(side='bottom',fill='x',padx=6,pady=6)
         self.notice = ttk.Label(size_bar,textvariable=self.hint,anchor='w')
         self.notice.pack(side='left',fill='x',expand=True)
         self.hint.trace_add('write',self.notice_changed)
@@ -173,12 +183,14 @@ class ImageEditor:
         work.pack(fill='both',expand=True)
         self.canvas = tk.Canvas(work,bg=ws.STAGE,highlightthickness=0)
         self.canvas.pack(side='left',fill='both',expand=True)
-        side=ttk.Frame(work,style='Paper.TFrame',padding=14,width=210)
-        side.pack(side='right',fill='y',padx=(12,0))
+        import studio
+        side=ttk.Frame(work,style='Paper.TFrame',width=282)
+        def reveal():side.pack(side='right',fill='y',before=self.canvas)
+        reveal()
         side.pack_propagate(False)
-        ttk.Label(side,text=_tr('画像情報', 'Image information'),style='PanelTitle.TLabel').pack(anchor='w')
         self.metadata=tk.StringVar(page)
-        ttk.Label(side,textvariable=self.metadata,wraplength=180,style='Paper.TLabel',justify='left').pack(anchor='w',pady=12)
+        studio.editor(self,side,size_bar)
+        ttk.Button(actions,text='◧',width=2,command=lambda:studio.toggle(side,reveal)).pack(side='left',before=self.undo_button,padx=3)
         self.start_panel=ws.prompt(self.canvas,_tr('画像を開いて編集', 'Open an image to edit'),_tr('編集したい写真や画像を選んでください。', 'Select the photo or image you want to edit.'),_tr('画像を開く', 'Open image'),self.open)
         for sequence in ('<MouseWheel>','<Button-4>','<Button-5>'):
             self.canvas.bind(sequence,self.wheel_resize)
@@ -308,6 +320,7 @@ class ImageEditor:
         if hasattr(self.app, "documents"):
             self.app.documents.refresh_title(self)
         self.canvas.delete('all')
+        if hasattr(self.app,'documents'):self.app.documents.strip.queue()
         placing = self.mode in ('text','shape','paste')
         for name,key in shortcuts.IMAGE.items():
             if key not in self.menu_commands:
@@ -320,12 +333,14 @@ class ImageEditor:
                 available=self.image is not None and not placing
             menu,index=self.menu_commands[key]
             state='normal' if available else 'disabled'
+            if key in self.link_buttons:self.link_buttons[key].configure(state=state)
+            if key=='Ctrl+Shift+S':self.save_primary.configure(state=state)
             if menu.entrycget(index,'state')!=state:
                 menu.entryconfigure(index,state=state)
         self.redo_button.configure(state='normal' if self.redo_action else 'disabled')
         self.undo_button.configure(state='normal' if placing or self.previous is not None or self.finished is not None else 'disabled')
         self.original_button.configure(state='normal' if self.original is not None and self.image is not self.original and not placing else 'disabled')
-        self.finish_button.configure(state='normal' if self.image is not None or self.clip is not None else 'disabled')
+        self.update_finish_button()
         self.crop_button.configure(state='normal' if self.crop_box else 'disabled')
         self.clip_button.configure(state='normal' if self.clip is not None else 'disabled')
         if placing:
@@ -336,7 +351,9 @@ class ImageEditor:
             self.apply_button.pack_forget()
             self.crop_controls.pack(side='left')
         self.sync_palette()
+        self.zoom.set(self.wheel_percent)
         if self.image is None:
+            self.info.set('')
             self.metadata.set(_tr('ファイル名\u3000—\n\n横幅\u3000— px\n高さ\u3000— px', 'Filename —\n\nWidth — px\nHeight — px'))
             self.start_panel.place(relx=.5,rely=.5,anchor='center')
             return
@@ -473,9 +490,15 @@ class ImageEditor:
             self.finished['batch_panel'].destroy()
         self.finished = None
 
+    def update_finish_button(self):
+        ready = self.image is not None or self.clip is not None or getattr(self.app,'return_pages',())
+        self.finish_button.configure(state='normal' if ready else 'disabled')
+
     def finish_work(self):
         if hasattr(self.app,"documents"):
-            return self.app.documents.finish(self)
+            if self.app.documents.finish(self):
+                self.app.return_after_finish(self.app.image_page)
+            return
         self.finish_current()
 
     def finish_current(self):
@@ -548,7 +571,7 @@ class ImageEditor:
         kind,data = self.redo_action
         self.redo_action = None
         if kind == 'finish':
-            self.finish_work()
+            self.app.documents.finish(self)
         elif kind == 'rotation':
             self.batch_actions['restore_turns'](data)
             self.batch_actions['redo_button'].configure(state='disabled')
@@ -591,7 +614,7 @@ class ImageEditor:
     def shortcut_list(self):
         win = dialog(self.root,_tr('ショートカットキー', 'Keyboard shortcuts'))
         for i,(name,key) in enumerate(shortcuts.IMAGE.items()):
-            row,col = i%13,(i//13)*2
+            row,col = i%14,(i//14)*2
             ttk.Label(win,text=name).grid(row=row,column=col,sticky='w',padx=(10,3),pady=2)
             aliases=[alt for alt,primary in shortcuts.IMAGE_ALIASES.items() if primary==key]
             ttk.Label(win,text=' / '.join([key,*aliases])).grid(row=row,column=col+1,sticky='w',padx=(0,10))
@@ -758,8 +781,9 @@ class ImageEditor:
 
     def adjust_dialog(self):
         win = dialog(self.root,_tr('明度・画質の調整', 'Adjust brightness and quality'))
-        base = self.image.copy() if self.image.width<=560 and self.image.height<=340 else self.image.resize(
-            tuple(max(1,round(v*min(560/self.image.width,340/self.image.height))) for v in self.image.size),
+        max_h=max(105,min(340,win.winfo_screenheight()-490))
+        base = self.image.copy() if self.image.width<=560 and self.image.height<=max_h else self.image.resize(
+            tuple(max(1,round(v*min(560/self.image.width,max_h/self.image.height))) for v in self.image.size),
             Image.Resampling.LANCZOS)
         scale = base.width/self.image.width
         area = WorkArea(win,lambda:self.image,lambda:schedule())
@@ -815,7 +839,8 @@ class ImageEditor:
             if job is None:
                 job = win.after(35,render)
         for label,maximum,initial in [(_tr('明度 (%)', 'Brightness (%)'),200,100),(_tr('コントラスト (%)', 'Contrast (%)'),200,100),
-                (_tr('ぼかし (px)', 'Blur (px)'),16,0),(_tr('シャープネス (%)', 'Sharpness (%)'),300,100),(_tr('ソフトネス (%)', 'Softness (%)'),100,0)]:
+                (_tr('ぼかし (px)', 'Blur (px)'),16,0),(_tr('シャープネス (%)', 'Sharpness (%)'),300,100),(_tr('ソフトネス (%)', 'Softness (%)'),100,0),
+                (_tr('逆光補正 (%)','Backlight (%)'),100,0)]:
             row = ttk.Frame(win)
             row.pack(fill='x',padx=6)
             ttk.Label(row,text=label,width=18).pack(side='left')
@@ -1669,7 +1694,12 @@ class ImageEditor:
             kind = tk.StringVar(win,_tr('四角', 'Rectangle'))
             ttk.Combobox(body,values=(_tr('四角', 'Rectangle'),_tr('正方形', 'Square'),_tr('円・楕円', 'Ellipse'),_tr('正円', 'Circle'),_tr('三角', 'Triangle')),textvariable=kind,state='readonly').pack(fill='x')
             filled = tk.BooleanVar(win,True)
-            ttk.Checkbutton(body,text=_tr('中を塗る', 'Fill interior'),variable=filled).pack(anchor='w')
+            interior = ttk.Frame(body)
+            interior.pack(anchor='w', pady=4)
+            ttk.Radiobutton(interior, text=_tr('中を塗る', 'Fill interior'),
+                            variable=filled, value=True).pack(side='left')
+            ttk.Radiobutton(interior, text=_tr('中を透過', 'Transparent interior'),
+                            variable=filled, value=False).pack(side='left', padx=(10, 0))
         colors = ttk.Frame(body)
         colors.pack(pady=6)
         fill = swatch(colors,_tr('文字色', 'Text color') if mode=='text' else _tr('塗り色', 'Fill color'),'#ffffff')

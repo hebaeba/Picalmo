@@ -108,9 +108,9 @@ class ToolWindow:
         except (ValueError,OSError,MemoryError,RuntimeError) as exc:
             mb.showerror(_tr('画像編集', 'Image Editor'),str(exc),parent=self.win)
 
-    def choice(self,items,change=None):
+    def choice(self,items,change=None,width=None):
         v = tk.StringVar(self.win,items[0])
-        combo = ttk.Combobox(self.row,textvariable=v,values=items,width=max(10,max(map(len,items))*2),
+        combo = ttk.Combobox(self.row,textvariable=v,values=items,width=width or max(10,max(map(len,items))*2),
                              state='readonly')
         combo.pack(side='left',padx=3)
         if change:
@@ -459,13 +459,19 @@ class PaintWindow(SelectionWindow):
         for shape in (_tr('四角', 'Rectangle'),_tr('正方形', 'Square'),_tr('円・楕円', 'Ellipse'),_tr('正円', 'Circle'),_tr('自由選択', 'Freehand')):
             self.button(shape,lambda shape=shape:self.begin_selection(shape),area_row)
         self.button(_tr('領域を解除', 'Clear area'),self.clear_region,area_row)
-        self.tool=self.choice([_tr('塗りつぶし', 'Fill'),_tr('消しゴム', 'Eraser')])
-        self.action=self.choice([_tr('ペン', 'Brush'),_tr('同じ色の連続領域', 'Contiguous color'),_tr('画像全体', 'Whole image'),_tr('作業領域全体', 'Entire working area')],self.operation_changed)
+        fill = _tr('塗りつぶし', 'Fill')
+        erase = _tr('消しゴム', 'Eraser')
+        self.tool = self.choice([fill, erase], width=10)
+        self.action=self.choice([_tr('ペン', 'Brush'),_tr('同じ色の連続領域', 'Contiguous color'),_tr('画像全体', 'Whole image'),_tr('作業領域全体', 'Entire working area')],self.operation_changed, width=21)
         ttk.Label(self.row,text=_tr('ペン径 (px)', 'Brush diameter (px)')).pack(side='left')
         self.diameter=tk.StringVar(self.win,'20')
         ttk.Spinbox(self.row,from_=1,to=2000,textvariable=self.diameter,width=6).pack(side='left')
-        self.swatch=tk.Button(self.row,text=_tr('色', 'Color'),bg=self.color,command=self.choose_color)
-        self.swatch.pack(side='left',padx=3)
+        ttk.Radiobutton(self.row, text=_tr('色', 'Color'), variable=self.tool,
+                        value=fill).pack(side='left', padx=(8, 0))
+        self.swatch = tk.Button(self.row, width=3, bg=self.color, command=self.choose_color)
+        self.swatch.pack(side='left', padx=3)
+        ttk.Radiobutton(self.row, text=_tr('透過', 'Transparent'), variable=self.tool,
+                        value=erase).pack(side='left', padx=3)
         self.undo_btn=self.button(_tr('取り消す (Ctrl+Z)', 'Undo (Ctrl+Z)'),self.undo_stroke)
         self.undo_btn.configure(state='disabled')
         self.win.bind('<Control-z>',lambda e:self.undo_stroke())
@@ -523,6 +529,8 @@ class PaintWindow(SelectionWindow):
         if value:
             self.color=value
             self.swatch.configure(bg=value)
+            self.tool.set(_tr('塗りつぶし', 'Fill'))
+
     def render(self):
         self.c.delete('all')
         self.photos.clear()
@@ -721,3 +729,60 @@ class WorkArea:
         result = original.copy()
         result.paste(edited.crop(box),box,mask.resize((right-left,bottom-top),Image.Resampling.NEAREST))
         return result
+
+
+class MosaicWindow(SelectionWindow):
+    def __init__(self,editor):
+        self.points=[]
+        self.regions=[]
+        super().__init__(editor,_tr('モザイク','Mosaic'),_tr(
+            '隠したい場所をドラッグします。続けて複数箇所を指定できます。','Drag over each area to pixelate. You can select several areas.'))
+        self.kind=self.choice([_tr('四角','Rectangle'),_tr('正方形','Square'),_tr('円・楕円','Ellipse'),
+                               _tr('正円','Circle'),_tr('自由選択','Freehand')],self.clear)
+        self.size=tk.IntVar(self.win,24)
+        tk.Scale(self.row,from_=2,to=160,orient='horizontal',length=250,variable=self.size,
+                 label=_tr('ブロックの大きさ (px)','Block size (px)'),command=lambda _:self.render()).pack(side='left')
+        self.button(_tr('取り消す','Undo'),self.undo)
+        self.button(_tr('決定','Apply'),self.finish)
+
+    def undo(self):
+        if self.regions:
+            self.regions.pop()
+            self.render()
+
+    def release(self,event):
+        if self.start is None:
+            return
+        super().release(event)
+        try:
+            self.regions.append(ops.selection_shape(self.source,self.kind.get(),self.points))
+        except ValueError:
+            self.win.bell()
+        self.clear()
+        self.render()
+
+    def patches(self):
+        for box,mask in self.regions:
+            patch=self.source.crop(box)
+            size=tuple(max(1,round(x/self.size.get())) for x in patch.size)
+            reduced=patch.convert('RGB').resize(size,Image.Resampling.BOX)
+            mosaic=reduced.resize(patch.size,Image.Resampling.NEAREST)
+            mosaic.putalpha(patch.getchannel('A'))
+            yield box,mask,mosaic
+
+    def render(self):
+        super().render()
+        for (x,y,_,_),mask,patch in self.patches():
+            from PIL import ImageChops
+            patch.putalpha(ImageChops.multiply(mask,patch.getchannel('A')))
+            self.show_visible(patch,x,y)
+        self.draw()
+
+    def finish(self):
+        if not self.regions:
+            self.win.bell()
+            return
+        result=self.source.copy()
+        for box,mask,patch in self.patches():
+            result.paste(patch,box,mask)
+        self.commit(result)

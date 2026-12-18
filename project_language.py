@@ -3,6 +3,7 @@ from language import CURRENT
 
 OPTIONS = {
     'mode': {
+        '移動': 'Move',
         '横スキャン': 'Horizontal scan',
         '写真（ズーム・パン）': 'Photo (zoom and pan)',
     },
@@ -14,6 +15,9 @@ OPTIONS = {
     'direction': {
         '左→右': 'Left to right',
         '右→左': 'Right to left',
+        '上→下': 'Top to bottom',
+        '下→上': 'Bottom to top',
+        'スキャン無し': 'No scan',
     },
     'transition': {
         'なし': 'None',
@@ -29,6 +33,9 @@ OPTIONS = {
         '回転': 'Rotate',
         'スライド': 'Slide',
         '暗転': 'Fade to black',
+        'スプリット': 'Split',
+        'カバー': 'Cover',
+        'クラッシュ': 'Crash',
     },
     'transition_dir': {
         '左': 'Left',
@@ -56,5 +63,13 @@ def convert_options(record, fields, *, saving):
 
 
 def convert_scenes(project, *, saving):
+    if 'default_direction' in project:
+        option = {'direction': project['default_direction']}
+        convert_options(option, ('direction',), saving=saving)
+        project['default_direction'] = option['direction']
     for scene in project['scenes']:
+        if saving and scene.get('mode') in ('スキャン', 'Scan'):
+            scene['mode'] = '横スキャン'
         convert_options(scene, ('mode','fit','direction','transition','transition_dir'), saving=saving)
+        if not saving and scene.get('mode') in ('横スキャン', 'Horizontal scan'):
+            scene['mode'] = 'スキャン' if CURRENT == 'ja' else 'Scan'

@@ -1,4 +1,4 @@
-"""Picalmo v1.0 — Japanese desktop editor."""
+"""Picalmo v1.1 — Japanese desktop editor."""
 from language import translate as _tr
 import copy, json, math, os, queue, shutil, subprocess, sys, threading, time, traceback
 from pathlib import Path
@@ -16,6 +16,8 @@ import engine as E
 from history import History
 from extra_captions import ExtraCaptionDialog
 from group_split import split_group
+from move_dialog import MoveDialog
+import slide_ui, tab_transfer, scene_batch, title_cards, recovery
 from album_ui import AlbumWindow
 from image_editor import ImageEditor
 from editor_documents import Documents
@@ -56,6 +58,9 @@ def modal(root,title):
     w=tk.Toplevel(root);w.title(title);w.transient(root);w.grab_set();w.geometry('+%d+%d'%(root.winfo_rootx()+35,root.winfo_rooty()+35));return remember(w,title)
 
 EFFECT_HELP={
+    E.SPLIT: _tr('中央から左右または上下に開きます。切替の向きで軸を選びます。', 'Open from the center along the selected transition axis.'),
+    E.COVER: _tr('スキャン方向に前の写真を巻き取ります。「スキャン無し」では「切替の向き」を使います。', 'Roll up in the scan direction. No scan uses the transition direction.'),
+    E.CRASH: _tr('前の写真にひびが入り、破片が飛び散ります。', 'The previous photo cracks and scatters into fragments.'),
     _tr('なし', 'None'):_tr('効果なし。前の映像から次の映像へ瞬時に切り替えます。', 'Switch instantly to the next scene.'),
     _tr('フェード', 'Fade'):_tr('前の映像が白画面へ徐々に変わり、そこから次の映像が現れます。', 'Fade to white and then reveal the next scene.'),
     _tr('クロスフェード', 'Crossfade'):_tr('前の映像が薄くなりながら、次の映像が重なって現れます。', 'Blend the previous scene into the next.'),
@@ -163,7 +168,8 @@ def settings_panel(app,title):
 
 class OutputDialog:
     """Step 1 of a new slideshow: no audio or project edits until step 2 commits."""
-    def __init__(self,app):
+    def __init__(self,app,incoming=None):
+        self.incoming=incoming
         self.app=app
         self.w,f=settings_panel(app,_tr('1. 出力画面サイズ・動画設定', '1. Output size and video settings'))
         self.p=E.default_project()
@@ -199,10 +205,11 @@ class OutputDialog:
             if self.p['width']%2 or self.p['height']%2:raise ValueError(_tr('横幅・高さは偶数にしてください。', 'Width and height must be even.'))
             self.p['background']=self.bg.get()
         except Exception as e:mb.showerror(_tr('設定エラー', 'Invalid setting'),str(e),parent=self.w);return
-        self.w.destroy();AudioDialog(self.app,True,initial=self.p)
+        self.w.destroy();AudioDialog(self.app,True,initial=self.p,incoming=self.incoming)
 
 class AudioDialog:
-    def __init__(self,app,new=False,audio_only=False,initial=None):
+    def __init__(self,app,new=False,audio_only=False,initial=None,incoming=None):
+        self.incoming=incoming
         self.app=app;self.new=new;self.audio_only=audio_only and not new;self.p=copy.deepcopy(initial) if initial is not None else (E.default_project() if new else copy.deepcopy(app.p))
         title=_tr('2. BGM・動画時間設定', '2. Music and duration') if new else (_tr('BGM・時間・音量', 'Music and duration') if self.audio_only else _tr('BGM・動画出力設定', 'Audio and video settings'))
         self.w,f=settings_panel(app,title)
@@ -230,10 +237,9 @@ class AudioDialog:
             field(f,'fps',self.v['fps'],10,[24,25,30,50,60]);field(f,_tr('CRF（小さいほど高画質）', 'CRF (lower = higher quality)'),self.v['quality'],10,col=2)
             field(f,_tr('写真間の隙間（px）', 'Gap between photos (px)'),self.v['gap'],11);background_palette(f,11,self.bg)
         self.time=var('');ttk.Label(f,textvariable=self.time,font=('TkDefaultFont',14,'bold'),foreground='#176b63').grid(row=12,column=0,columnspan=4,pady=10)
-        button(f,_tr('確定して画像編集へ', 'Confirm and edit scenes') if new else _tr('変更を適用', 'Apply changes'),self.ok,style='Accent.TButton').grid(row=13,column=0,columnspan=3,sticky='ew',pady=5);button(f,_tr('キャンセル', 'Cancel'),self.w.destroy).grid(row=13,column=3,sticky='ew')
+        button(f,_tr('次へ：スキャン方向', 'Next: scan direction') if new else _tr('変更を適用', 'Apply changes'),self.ok,style='Accent.TButton').grid(row=13,column=0,columnspan=3,sticky='ew',pady=5);button(f,_tr('キャンセル', 'Cancel'),self.w.destroy).grid(row=13,column=3,sticky='ew')
         for k in ('start','end'):self.v[k].trace_add('write',lambda *_:self.draw())
-        # Keep the two timing modes in the same dialog; audio remains optional.
-        self.mode=var('audio' if new or self.path.get() else 'manual')
+        self.mode=var('auto' if self.p.get('auto_duration') else 'audio' if new or self.path.get() else 'manual')
         self.manual_seconds=var(E.duration(self.p) if E.duration(self.p)>0 else 60)
         self.audio_widgets=[]
         for child in f.grid_slaves():
@@ -243,6 +249,14 @@ class AudioDialog:
         modes=ttk.Frame(f);modes.grid(row=0,column=0,columnspan=4,sticky='w')
         ttk.Radiobutton(modes,text=_tr('BGMを使用する（曲の長さ）', 'Use music duration'),variable=self.mode,value='audio',command=self.mode_changed).pack(side='left',padx=4)
         ttk.Radiobutton(modes,text=_tr('BGMなし（時間を指定）', 'No music (set duration)'),variable=self.mode,value='manual',command=self.mode_changed).pack(side='left',padx=4)
+        ttk.Radiobutton(modes,text=_tr('素材に合わせて自動計算','Calculate from photos'),variable=self.mode,value='auto',command=self.mode_changed).pack(side='left',padx=4)
+        self.base_seconds=var(self.p.get('seconds_per_photo',6))
+        self.auto_row=ttk.Frame(f)
+        self.auto_row.grid(row=1,column=0,columnspan=4,sticky='ew',pady=4)
+        ttk.Label(self.auto_row,text=_tr('写真1枚あたりの秒数','Seconds per photo')).pack(side='left',padx=4)
+        ttk.Entry(self.auto_row,textvariable=self.base_seconds,width=8).pack(side='left',padx=4)
+        ttk.Label(self.auto_row,text=_tr('写真の追加・削除に合わせて合計時間が変わります。','Adding or removing photos changes the total.')).pack(side='left',padx=4)
+        self.base_seconds.trace_add('write',lambda *_:self.draw())
         self.manual_row=ttk.Frame(f);self.manual_row.grid(row=1,column=0,columnspan=4,sticky='ew',pady=4)
         ttk.Label(self.manual_row,text=_tr('動画全体の時間（秒）', 'Total duration (s)')).pack(side='left',padx=4)
         self.manual_entry=ttk.Entry(self.manual_row,textvariable=self.manual_seconds,width=14);self.manual_entry.pack(side='left',padx=4)
@@ -253,8 +267,10 @@ class AudioDialog:
     def mode_changed(self):
         manual=self.mode.get()=='manual'
         for child in self.audio_widgets:
-            if manual:child.grid_remove()
+            if self.mode.get()!='audio':child.grid_remove()
             else:child.grid()
+        if self.mode.get()=='auto':self.auto_row.grid()
+        else:self.auto_row.grid_remove()
         if manual:self.manual_row.grid()
         else:self.manual_row.grid_remove()
         self.draw()
@@ -278,6 +294,14 @@ class AudioDialog:
         try:self.waves=E.waveform(self.path.get(),0,self.length)
         except Exception:self.waves=[]
     def draw(self):
+        if hasattr(self,'mode') and self.mode.get()=='auto':
+            try:
+                project=dict(self.p,auto_duration=True,audio='',seconds_per_photo=num(self.base_seconds,.01,86400),fps=integer(self.v['fps'],1,120))
+                seconds=E.plan(project)[1]/project['fps'] if project['scenes'] else 0.
+                self.time.set(_tr('動画全体：','Total duration: ')+fmt(seconds)+_tr('（自動計算・BGMなし）',' (automatic, no music)'))
+            except ValueError as error:
+                self.time.set(str(error))
+            return
         if hasattr(self,'mode') and self.mode.get()=='manual':
             try:t=num(self.manual_seconds,0,86400);self.time.set(_tr('動画全体：', 'Total duration: ')+fmt(t)+_tr('（%.3f秒）・BGMなし', ' (%.3f s) · No music')%t)
             except ValueError:self.time.set(_tr('時間を入力してください', 'Enter the duration'))
@@ -293,7 +317,10 @@ class AudioDialog:
     def ok(self):
         try:
             d=copy.deepcopy(self.p)
-            if self.mode.get()=='manual':
+            d['auto_duration']=self.mode.get()=='auto'
+            if d['auto_duration']:
+                d.update(audio='',audio_length=0.,start=0.,end=0.,seconds_per_photo=num(self.base_seconds,.01,86400))
+            elif self.mode.get()=='manual':
                 d.update(audio='',audio_length=0.,start=0.,end=num(self.manual_seconds,.001,86400))
             else:
                 if not self.path.get():raise ValueError(_tr('BGMを選択してください。', 'Select a music file.'))
@@ -305,7 +332,7 @@ class AudioDialog:
             if not E.time_ready(d):raise ValueError(_tr('動画時間は1フレーム以上にしてください。', 'Duration must be at least one frame.'))
             d['background']=self.bg.get()
             old=self.app.p
-            timing_changed=any(d[k]!=old[k] for k in ('audio','audio_length','start','end','width','height','fps','gap'))
+            timing_changed=any(d.get(k)!=old.get(k) for k in ('auto_duration','seconds_per_photo','audio','audio_length','start','end','width','height','fps','gap'))
             if d['scenes'] and timing_changed:
                 try:E.plan(d)
                 except ValueError as e:
@@ -317,20 +344,59 @@ class AudioDialog:
                     if not mb.askyesno(_tr('時間配分の確認', 'Check timing'),str(e)+_tr('\n全素材の時間固定を解除して再配分しますか？', '\nUnlock all scene durations and redistribute the time?'),parent=self.w):return
                     d=retry
             if self.new:
-                self.app.file=None;self.app.history.reset(E.default_project());self.app.frame=0;self.app.selected=0
+                self.choose_direction(d)
+                return
             self.app.p=d;self.app.refresh();self.w.destroy()
             if not self.new and timing_changed and d['markers']:
                 self.app.status.set(_tr('BGM・時間設定を変更しました。マーカーの時刻は維持しています。変更後の時間・曲に合わせて確認してください。', 'Timing updated. Marker times were preserved. Check them against the new music and duration.'))
         except Exception as e:mb.showerror(_tr('設定エラー', 'Invalid setting'),str(e),parent=self.w)
+
+    def choose_direction(self, project):
+        panel,form = settings_panel(self.app,_tr('3. スキャン方向', '3. Scan direction'))
+        direction = var(project.get('default_direction',E.SCAN_DIRECTIONS[0]))
+        ttk.Label(form,text=_tr('新しいグループの初期設定です。グループごとに変更できます。',
+                                'Choose a default for new groups. You can change it for each group.')).pack(anchor='w')
+        for label in E.SCAN_DIRECTIONS:
+            ttk.Radiobutton(form,text=label,variable=direction,value=label).pack(anchor='w',pady=4)
+        ttk.Label(form,text=_tr('「スキャン無し」は写真を画面内に並べて静止表示します。',
+                                'No scan fits the photos into a still grid.')).pack(anchor='w',pady=6)
+
+        def back():
+            panel.destroy()
+            self.app.slide_settings = self.w
+            self.w.focus_set()
+
+        def cancel():
+            panel.destroy()
+            self.w.destroy()
+
+        def finish():
+            project['default_direction'] = direction.get()
+            self.app.file = None
+            self.app.frame = self.app.selected = 0
+            self.app.history.reset(E.default_project())
+            self.app.p = project
+            cancel()
+            if self.incoming:
+                tab_transfer.append_slides(self.app,self.incoming)
+            else:
+                self.app.refresh()
+
+        row = ttk.Frame(form)
+        row.pack(anchor='w',pady=8)
+        button(row,_tr('確定して素材編集へ','Confirm and edit scenes'),finish,style='Accent.TButton').pack(side='left')
+        button(row,_tr('戻る','Back'),back).pack(side='left',padx=6)
+        button(row,_tr('キャンセル','Cancel'),cancel).pack(side='left')
+
 
 class App:
     def __init__(self,root):
         self.root=root
         self.help_menus={}
         root.iconphoto(True,tk.PhotoImage(master=root,file=str(E.BASE/"Picalmo.png")))
-        root.title('Picalmo v1.0')
-        width = min(1280, max(480,root.winfo_screenwidth()-32))
-        height = min(880, max(400,root.winfo_screenheight()-90))
+        root.title('Picalmo v1.1')
+        width = min(1360, max(480,root.winfo_screenwidth()-32))
+        height = min(850, max(400,root.winfo_screenheight()-90))
         root.geometry(f'{width}x{height}')
         root.minsize(min(1000,width), min(640,height))
         self.p=E.default_project();self.file=None;self.selected=0;self.renderer=None;self.playing=False;self.audio_proc=None;self.frame=0;self.clock=0;self.range_end=None;self.render_busy=False;self.dirty=False;self._refreshing=False;self._seek=False;self.fonts=None;self.wave=[];self.last_image=None;self.export_cancel=None;self.wave_key=None
@@ -343,77 +409,14 @@ class App:
         self.slide_page = ttk.Frame(self.tabs)
         for page,label in ((self.image_page,_tr('画像編集', 'Image Editor')),(self.album_page,_tr('アルバム', 'Album')),(self.slide_page,_tr('スライドショウ', 'Slideshow'))):
             self.tabs.add(page,text=label)
-        tk.Label(self.tabs,text='Picalmo',font=('Segoe UI',14,'bold'),bg='#192528',fg='white').place(x=16,y=10)
+        self.logo=tk.PhotoImage(master=root,file=str(E.BASE/'Picalmo.png')).subsample(8)
+        tk.Label(self.tabs,image=self.logo,bg='#192528').place(x=12,y=9)
+        tk.Label(self.tabs,text='Picalmo',font=('Segoe UI',14,'bold'),bg='#192528',fg='white').place(x=51,y=10)
         from language import language_menu
         language_menu(self.tabs)
         self.documents = Documents(self,self.image_page,ImageEditor)
         self.album_window = AlbumWindow(self,self.album_page)
-        bar=ttk.Frame(self.slide_page,padding=(10,7));bar.pack(fill='x')
-        for txt,cb in [(_tr('新規（出力サイズ）', 'New (output size)'),self.new),(_tr('開く', 'Open'),self.open),(_tr('保存', 'Save'),self.save),(_tr('素材一括保存', 'Pack project'),self.bundle),(_tr('BGM・時間・音量', 'Music and duration'),self.change_bgm),(_tr('BGM・出力設定', 'Audio and output'),self.audio)]:button(bar,txt,cb).pack(side='left',padx=3)
-        self.add_help(bar,self.slide_page,'Slideshow.html',shortcuts.SLIDE)
-        self.undo_btn=button(bar,_tr('↶ 元に戻す', '↶ Undo'),self.undo);self.undo_btn.pack(side='left',padx=2)
-        self.redo_btn=button(bar,_tr('↷ やり直す', '↷ Redo'),self.redo);self.redo_btn.pack(side='left',padx=2)
-        button(bar,_tr('作業終了', 'Finish'),self.finish_slide).pack(side='right',padx=4)
-        self.bgm=var(_tr('動画時間未設定', 'Duration not set'))
-        self.main=ttk.Panedwindow(self.slide_page,orient='horizontal');self.main.pack(fill='both',expand=True,padx=10,pady=(0,6))
-        left=ttk.Frame(self.main,padding=5)
-        right_host=ttk.Frame(self.main)
-        self.main.add(left,weight=2)
-        self.main.add(right_host,weight=3)
-        scroll=ttk.Scrollbar(right_host,orient='vertical')
-        scroll.pack(side='right',fill='y')
-        viewport=tk.Canvas(right_host,width=560,height=400,bg=ws.BASE,highlightthickness=0,yscrollcommand=scroll.set)
-        viewport.pack(fill='both',expand=True)
-        scroll.configure(command=viewport.yview)
-        right=ttk.Frame(viewport,padding=5)
-        interior=viewport.create_window(0,0,anchor='nw',window=right)
-        right.bind('<Configure>',lambda e:viewport.configure(scrollregion=viewport.bbox('all')))
-        viewport.bind('<Configure>',lambda e:viewport.itemconfigure(interior,width=e.width))
-        ttk.Label(left,text=_tr('素材・グループ一覧', 'Scenes and groups'),style='Heading.TLabel').pack(anchor='w')
-        tf=ttk.Frame(left);tf.pack(fill='both',expand=True,pady=5);self.tree=ttk.Treeview(tf,columns=('n','time','end'),show='tree headings',selectmode='browse',height=9)
-        for c,t,w in [('#0',_tr('素材 / グループ', 'Scenes / groups'),170),('n',_tr('枚数', 'Photos'),43),('time',_tr('秒数', 'Seconds'),65),('end',_tr('終了', 'End'),76)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,minwidth=35,stretch=(c=='#0'))
-        sc=ttk.Scrollbar(tf,orient='vertical',command=self.tree.yview);self.tree.configure(yscrollcommand=sc.set);sc.pack(side='right',fill='y');self.tree.pack(fill='both',expand=True);self.tree.bind('<<TreeviewSelect>>',self.select);self.tree.bind('<ButtonPress-1>',self.drag_start);self.tree.bind('<ButtonRelease-1>',self.drag_end)
-        if TkinterDnD and hasattr(self.tree,'drop_target_register'):
-            self.tree.drop_target_register(DND_FILES);self.tree.dnd_bind('<<Drop>>',self.drop_files)
-        r=ttk.Frame(left);r.pack(fill='x');self.add_buttons=[]
-        for txt,cb in [(_tr('連結グループ追加', 'Add group'),self.add_group),(_tr('写真追加', 'Add photos'),self.add_single),(_tr('連結済画像追加', 'Add panorama'),self.add_joined)]:b=button(r,txt,cb);b.pack(side='left',fill='x',expand=True,padx=2);self.add_buttons.append(b)
-        r=ttk.Frame(left);r.pack(fill='x',pady=3)
-        for txt,cb in [('↑',lambda:self.move(-1)),('↓',lambda:self.move(1)),(_tr('削除', 'Remove'),self.delete),(_tr('複製', 'Duplicate'),self.duplicate)]:button(r,txt,cb,width=7).pack(side='left',padx=2)
-        button(r,_tr('グループ分割', 'Split group'),self.split_dialog).pack(side='left',padx=2)
-        ttk.Separator(left).pack(fill='x',pady=6);ttk.Label(left,text=_tr('グループ内の写真', 'Photos in group'),style='Heading.TLabel').pack(anchor='w')
-        pf=ttk.Frame(left);pf.pack(fill='both',expand=True,pady=3);self.photos=ttk.Treeview(pf,columns=('caption',),show='tree headings',height=7,selectmode='browse');self.photos.heading('#0',text=_tr('写真', 'Photo'));self.photos.heading('caption',text=_tr('字幕', 'Caption'));self.photos.column('#0',width=185);self.photos.column('caption',width=185);ps=ttk.Scrollbar(pf,command=self.photos.yview);self.photos.configure(yscrollcommand=ps.set);ps.pack(side='right',fill='y');self.photos.pack(fill='both',expand=True);self.photos.bind('<Double-1>',lambda _:self.caption_dialog())
-        if TkinterDnD and hasattr(self.photos,'drop_target_register'):
-            self.photos.drop_target_register(DND_FILES);self.photos.dnd_bind('<<Drop>>',lambda e:self.drop_files(e,True))
-        self.photos.bind('<ButtonPress-1>',self.photo_drag_start);self.photos.bind('<ButtonRelease-1>',self.photo_drag_end)
-        r=ttk.Frame(left);r.pack(fill='x')
-        for txt,cb in [(_tr('追加', 'Add'),self.add_to_group),('↑',lambda:self.move_photo(-1)),('↓',lambda:self.move_photo(1)),(_tr('削除', 'Remove'),self.delete_photo),(_tr('字幕編集', 'Edit caption'),self.caption_dialog),(_tr('字幕一覧', 'Captions'),self.all_captions)]:button(r,txt,cb).pack(side='left',padx=1,fill='x',expand=True)
-        r=ttk.Frame(left);r.pack(fill='x',pady=(3,0))
-        button(r,_tr('グループ字幕（境界をまたぐ）', 'Group captions'),lambda:self.extra_caption(True)).pack(side='left',fill='x',expand=True,padx=1)
-        button(r,_tr('写真の追加字幕', 'Additional photo captions'),lambda:self.extra_caption(False)).pack(side='left',fill='x',expand=True,padx=1)
-        ttk.Label(right,text=_tr('プレビュー・時間管理', 'Preview and timing'),style='Heading.TLabel').pack(anchor='w')
-        ttk.Label(right,textvariable=self.bgm,foreground='#37634e').pack(anchor='w')
-        self.preview=tk.Canvas(right,bg=ws.STAGE,height=200,highlightthickness=0);self.preview.pack(fill='x',pady=5);self.preview.bind('<Configure>',lambda _:self.show_frame())
-        self.pos=tk.DoubleVar(value=0);self.slider=ttk.Scale(right,from_=0,to=1,variable=self.pos,command=self.seek);self.slider.pack(fill='x');self.slider.bind('<ButtonPress-1>',lambda _:self.stop());self.slider.bind('<ButtonRelease-1>',lambda _:self.show_frame())
-        rr=ttk.Frame(right);rr.pack(fill='x',pady=3)
-        for txt,cb in [(_tr('先頭', 'First'),lambda:self.jump(0)),(_tr('再生', 'Play'),self.play),(_tr('停止', 'Stop'),self.stop),(_tr('選択素材ループ', 'Loop selection'),self.play_selected),(_tr('マーカー＋', 'Add marker'),self.add_marker),(_tr('マーカー一覧', 'Markers'),self.markers)]:button(rr,txt,cb).pack(side='left',padx=1)
-        self.audio_on=tk.BooleanVar(value=True);ttk.Checkbutton(rr,text='BGM',variable=self.audio_on,command=self.stop).pack(side='left',padx=4)
-        self.clock_label=var('00:00 / 00:00');ttk.Label(right,textvariable=self.clock_label).pack(anchor='e')
-        self.timeline=tk.Canvas(right,height=52,bg='#eef2f4',highlightthickness=0);self.timeline.pack(fill='x');self.timeline.bind('<Configure>',lambda _:self.draw_timeline());self.timeline.bind('<Button-1>',self.timeline_click)
-        self.status=var(_tr('新規作成で出力サイズと動画時間を設定してください。', 'Choose New to set the output size and duration.'));ttk.Label(right,textvariable=self.status,wraplength=650,foreground='#155e75').pack(fill='x',pady=4)
-        ttk.Separator(right).pack(fill='x',pady=4);ttk.Label(right,text=_tr('選択素材の設定', 'Selected scene'),style='Heading.TLabel').pack(anchor='w')
-        self.prop=ttk.Frame(right);self.prop.pack(fill='both',expand=True);self.prop.columnconfigure(1,weight=1);self.prop.columnconfigure(3,weight=1)
-        self.v={};self.controls=[]
-        fields=[('name',_tr('素材名', 'Scene name'),None,'mode',_tr('表示方法', 'Mode'),E.MODES),('seconds',_tr('固定秒数', 'Fixed duration (s)'),None,'weight',_tr('自動配分の重み', 'Timing weight'),None),('direction',_tr('スキャン方向', 'Scan direction'),[_tr('左→右', 'Left to right'),_tr('右→左', 'Right to left')],'fit',_tr('写真の収め方', 'Photo fit'),E.FITS),('head',_tr('開始静止（秒）', 'Start hold (s)'),None,'tail',_tr('終了静止（秒）', 'End hold (s)'),None),('transition',_tr('前素材からの切替', 'Transition in'),E.EFFECTS,'transition_sec',_tr('切替時間（秒）', 'Duration (s)'),None),('transition_dir',_tr('切替の向き', 'Direction'),E.DIRS,None,None,None)]
-        for i,(k,l,ch,k2,l2,ch2) in enumerate(fields):
-            self.v[k]=var('');self.controls.append(field(self.prop,l,self.v[k],i,ch,width=16))
-            if k=='transition':
-                self.effect_combo=self.controls[-1];self.effect_tooltip=EffectTooltip(self.effect_combo,self.v[k],self.prop.grid_slaves(row=i,column=0)[0])
-            if k2:self.v[k2]=var('');self.controls.append(field(self.prop,l2,self.v[k2],i,ch2,col=2,width=16))
-        self.fixed=tk.BooleanVar();self.ease=tk.BooleanVar();self.controls.extend([ttk.Checkbutton(self.prop,text=_tr('時間固定', 'Lock duration'),variable=self.fixed),ttk.Checkbutton(self.prop,text=_tr('緩やかに加減速', 'Ease in and out'),variable=self.ease)]);self.controls[-2].grid(row=5,column=2,sticky='w');self.controls[-1].grid(row=5,column=3,sticky='w')
-        r=ttk.Frame(self.prop);r.grid(row=6,column=0,columnspan=4,sticky='ew',pady=6)
-        for txt,cb in [(_tr('設定を適用', 'Apply settings'),self.apply),(_tr('開始・終了範囲', 'Camera frames'),self.camera_dialog),(_tr('停止位置・秒数', 'Pause points'),self.pause_dialog),(_tr('同じ速度に戻す', 'Reset speed'),self.equal_speed)]:button(r,txt,cb).pack(side='left',padx=3)
-        foot=ttk.Frame(self.slide_page,padding=(10,4,10,10));foot.pack(side='bottom',fill='x',before=self.main);self.prog=ttk.Progressbar(foot,length=280);self.prog.pack(side='left',padx=5);self.export_label=var('');ttk.Label(foot,textvariable=self.export_label).pack(side='left',padx=5)
-        self.outbutton=button(foot,_tr('MP4を作成', 'Create MP4'),self.export,style='Accent.TButton');self.outbutton.pack(side='right',padx=4);button(foot,_tr('中止', 'Cancel'),self.cancel_export).pack(side='right',padx=4)
+        slide_ui.build(self,modal,EffectTooltip,DND_FILES if TkinterDnD else None)
         self.slide_settings=None
         self.slide_start=ttk.Frame(self.slide_page,padding=(16,8))
         ttk.Label(self.slide_start,text=_tr('プレビュー', 'Preview'),style='Heading.TLabel').pack(anchor='w')
@@ -436,12 +439,15 @@ class App:
         }
         self.documents.activate()
         shortcuts.bind_keys(root,self.dispatch_key)
+        self.active_workspace=str(self.image_page)
+        self.return_pages=[]
         self.tabs.bind('<<NotebookTabChanged>>',self.tab_changed)
         self.tabs.select(self.image_page)
         root.after(100,self.tick);self.refresh();self.dirty=False
+        self.recovery=recovery.Recovery(self)
 
     def add_help(self, bar, page, manual, bindings):
-        button = ttk.Menubutton(bar, text=_tr('ヘルプ(H)', 'Help (H)'))
+        button = ttk.Menubutton(bar,style='Flat.TMenubutton',text=_tr('ヘルプ','Help'))
         menu = tk.Menu(button, tearoff=False)
         button.configure(menu=menu)
         button.pack(side='left', padx=3)
@@ -458,8 +464,26 @@ class App:
         self.help_menus[str(page)] = button,menu
 
     def tab_changed(self,event):
-        if self.tabs.select() != str(self.slide_page) and self.playing:
+        current=self.tabs.select()
+        if current and current!=self.active_workspace:
+            # Record manual switches and Send to, but never internal image tabs.
+            self.return_pages=[page for page in self.return_pages if page!=current]
+            self.return_pages.append(self.active_workspace)
+            self.active_workspace=current
+        if current==str(self.image_page):
+            self.image_editor.update_finish_button()
+        if current != str(self.slide_page) and self.playing:
             self.stop()
+
+    def return_after_finish(self,page):
+        if self.tabs.select()!=str(page):
+            return
+        self.tab_changed(None)
+        if self.return_pages:
+            # Consume the visit so the next Finish cannot bounce back to a cleared tab.
+            self.active_workspace=self.return_pages.pop()
+            self.tabs.select(self.active_workspace)
+            self.tabs.focus_set()
 
     def dispatch_key(self,key,event):
         if self.root.grab_current() is not None:
@@ -496,6 +520,12 @@ class App:
                     return 'break'
         elif page==str(self.slide_page) and key=='Ctrl+Shift+Z':
             key='Ctrl+Y'
+        if page==str(self.album_page) and key in self.album_window.keys:
+            if self.album_window.guard():self.album_window.keys[key]()
+            return 'break'
+        if page==str(self.slide_page) and key in self.slide_keys:
+            self.slide_keys[key]()
+            return 'break'
         # Prefer an active tool's Enter action over the wheel resize action.
         for control in reversed(bindings.get(key,())):
             if control.winfo_ismapped() and str(control.cget('state'))!='disabled':
@@ -542,6 +572,10 @@ class App:
         self.prog.configure(value=0)
         self.export_label.set('')
         self.refresh()
+        self.return_after_finish(self.slide_page)
+
+    def send_to(self,source,target,selected=False):
+        tab_transfer.transfer(self,source,target,OutputDialog,selected)
 
     def new(self):
         if self.guard() and self.confirm():self.stop();OutputDialog(self)
@@ -612,7 +646,7 @@ class App:
             mb.showinfo(_tr('一括サイズ変更中', 'Batch resize in progress'),_tr('処理を中止するか、完了してから終了してください。', 'Cancel the operation or wait for it to finish.'),parent=self.root)
             return
         if not self.album_window.confirm() or not self.documents.confirm_all():return
-        self.stop();self.root.destroy()
+        self.stop();self.recovery.close();self.root.destroy()
     def current(self):
         if 0<=self.selected<len(self.p['scenes']):return self.p['scenes'][self.selected]
     def current_photo(self):
@@ -623,6 +657,20 @@ class App:
     def paths(self):
         files=list(fd.askopenfilenames(filetypes=IMG))
         return files
+    def new_scene(self, photos, name=None, mode=None):
+        scene = E.scene(photos,name,mode)
+        scene['direction'] = self.p.get('default_direction',E.SCAN_DIRECTIONS[0])
+        if scene['direction']==E.NO_SCAN:
+            scene['mode'] = E.MODES[0]
+        return scene
+
+    def extend_group(self,scene,photos):
+        if scene['photos'][0].get('card'):
+            raise ValueError(_tr('タイトル・終了画面には写真を追加できません。','Use a separate scene for photos.'))
+        scene['photos'].extend(photos)
+        if scene['mode'] != E.MOVE:
+            scene['mode'] = E.MODES[0]
+
     def drop_files(self,event,into_group=False):
         if not self.need_audio():return
         try:
@@ -630,11 +678,11 @@ class App:
             if not paths:return
             photos=[E.photo(x) for x in paths]
             if into_group and self.current():
-                self.current()['photos'].extend(photos);self.current()['mode']=E.MODES[0]
+                self.extend_group(self.current(),photos)
             elif len(photos)>1 and mb.askyesno(_tr('写真登録', 'Add photos'),_tr('複数写真を1つの連結グループにしますか？\n「いいえ」で個別写真として登録。', 'Join the photos into one group?\nChoose No to add separate scenes.')):
-                self.p['scenes'].append(E.scene(photos,mode=E.MODES[0]));self.selected=len(self.p['scenes'])-1
+                self.p['scenes'].append(self.new_scene(photos,mode=E.MODES[0]));self.selected=len(self.p['scenes'])-1
             else:
-                self.p['scenes'].extend(E.scene([a]) for a in photos);self.selected=len(self.p['scenes'])-len(photos)
+                self.p['scenes'].extend(self.new_scene([a]) for a in photos);self.selected=len(self.p['scenes'])-len(photos)
             self.refresh(jump=True)
         except Exception as e:mb.showerror(_tr('画像エラー', 'Image error'),str(e))
     def photo_drag_start(self,e):self.photo_drag_item=self.photos.identify_row(e.y)
@@ -649,14 +697,14 @@ class App:
         if not self.need_audio():return
         paths=self.paths()
         if paths:
-            try:self.p['scenes'].append(E.scene([E.photo(x) for x in paths],mode=E.MODES[0]));self.selected=len(self.p['scenes'])-1;self.refresh(jump=True)
+            try:self.p['scenes'].append(self.new_scene([E.photo(x) for x in paths],mode=E.MODES[0]));self.selected=len(self.p['scenes'])-1;self.refresh(jump=True)
             except Exception as e:mb.showerror(_tr('画像エラー', 'Image error'),str(e))
     def add_single(self):
         if not self.need_audio():return
         paths=self.paths()
         if paths:
             try:
-                new=[E.scene([E.photo(x)]) for x in paths];self.p['scenes'].extend(new);self.selected=len(self.p['scenes'])-len(new);self.refresh(jump=True)
+                new=[self.new_scene([E.photo(x)]) for x in paths];self.p['scenes'].extend(new);self.selected=len(self.p['scenes'])-len(new);self.refresh(jump=True)
             except Exception as e:mb.showerror(_tr('画像エラー', 'Image error'),str(e))
     def add_joined(self):
         if not self.need_audio():return
@@ -667,14 +715,14 @@ class App:
             if text is None:return
             xs=[0]+[int(x.strip()) for x in text.replace('、',',').split(',') if x.strip()]+[w]
             if xs!=sorted(set(xs)):raise ValueError(_tr('境界は左から昇順に指定してください。', 'Enter the boundaries in ascending order from the left.'))
-            self.p['scenes'].append(E.scene([E.photo(path,[x,0,y,h]) for x,y in zip(xs,xs[1:])],Path(path).stem,E.MODES[0]));self.selected=len(self.p['scenes'])-1;self.refresh(jump=True)
+            self.p['scenes'].append(self.new_scene([E.photo(path,[x,0,y,h]) for x,y in zip(xs,xs[1:])],Path(path).stem,E.MODES[0]));self.selected=len(self.p['scenes'])-1;self.refresh(jump=True)
         except Exception as e:mb.showerror(_tr('画像エラー', 'Image error'),str(e))
     def add_to_group(self):
         s=self.current()
         if not s or not self.guard():return
         paths=self.paths()
         if paths:
-            try:s['photos'].extend([E.photo(x) for x in paths]);s['mode']=E.MODES[0];self.refresh(jump=True)
+            try:self.extend_group(s,[E.photo(x) for x in paths]);self.refresh(jump=True)
             except Exception as e:mb.showerror(_tr('画像エラー', 'Image error'),str(e))
     def move(self,d):
         if not self.guard():return
@@ -694,7 +742,7 @@ class App:
         s=self.current()
         if not s or not self.guard():return
         if s['mode']!=E.MODES[0] or len(s['photos'])<2:
-            mb.showinfo(_tr('グループ分割', 'Split group'),_tr('2枚以上の横スキャングループを選択してください。', 'Select a horizontal scan group with at least two photos.'),parent=self.root);return
+            mb.showinfo(_tr('グループ分割', 'Split group'),_tr('2枚以上のスキャングループを選択してください。', 'Select a scan group with at least two photos.'),parent=self.root);return
         self.stop();w=modal(self.root,_tr('グループ分割', 'Split group'));w.geometry('760x530');w.minsize(620,420)
         n=len(s['photos']);index=self.selected
         ttk.Label(w,text=_tr('分割する写真の境界を選択（複数選択可）', 'Choose where to split the group (multiple allowed)'),style='Heading.TLabel').pack(anchor='w',padx=12,pady=(12,4))
@@ -753,17 +801,30 @@ class App:
         if i==self.selected and getattr(self,'loaded_scene',None)==i:return
         self.selected=i;self.history.record(self.p,i);self.load_props();self.stop()
         if self.renderer:self.jump((self.renderer.plan[i]['start']+self.renderer.plan[i]['overlap'])/self.p['fps'])
+    def direction_changed(self,event=None):
+        if not self.current():
+            return
+        primary = E.STILL if self.v['direction'].get()==E.NO_SCAN else E.MODES[0]
+        choices = [primary,E.MOVE]
+        if len(self.current()['photos'])==1:
+            choices.insert(1,E.MODES[1])
+        self.mode_combo.configure(values=choices)
+        if self.v['mode'].get() not in choices:
+            self.v['mode'].set(primary)
+        slide_ui.update(self)
+
     def load_props(self):
         s=self.current();self.loaded_scene=self.selected if s else None
         for row in self.photos.get_children():self.photos.delete(row)
         if not s:
             for v in self.v.values():v.set('')
-            self.fixed.set(False);self.ease.set(False);return
+            self.fixed.set(False);self.ease.set(False);slide_ui.update(self);return
         for k,v in self.v.items():v.set(s[k])
-        self.fixed.set(s['fixed']);self.ease.set(s['ease'])
-        for i,x in enumerate(s['photos']):self.photos.insert('','end',iid=str(i),text=f'{i+1:02d}  {Path(x["path"]).name}',values=(x['caption'].replace('\n',' / ')+ (f' [+{len(x.get("extra_captions",[]))}]' if x.get('extra_captions') else ''),))
+        self.direction_changed()
+        self.fixed.set(s['fixed']);self.ease.set(s['ease']);slide_ui.update(self)
+        for i,x in enumerate(s['photos']):self.photos.insert('','end',iid=str(i),text=f'{i+1:02d}  {(title_cards.label(x["card"]) if x.get("card") else Path(x["path"]).name)}',values=(x['caption'].replace('\n',' / ')+ (f' [+{len(x.get("extra_captions",[]))}]' if x.get('extra_captions') else ''),))
         if s['photos']:self.photos.selection_set('0')
-    def apply(self):
+    def read_scene(self):
         s=self.current()
         if not s or not self.guard():return False
         try:
@@ -771,29 +832,48 @@ class App:
             for k in ('name','mode','direction','fit','transition','transition_dir'):d[k]=self.v[k].get()
             for k,lo in [('seconds',.01),('weight',.001),('head',0),('tail',0),('transition_sec',0)]:d[k]=num(self.v[k],lo,86400)
             d['fixed']=self.fixed.get();d['ease']=self.ease.get()
-            if d['mode']==E.MODES[1] and len(d['photos'])!=1:raise ValueError(_tr('複数の写真は横スキャンを使用してください。', 'Choose horizontal scan for multiple photos.'))
-            self.p['scenes'][self.selected]=d;self.refresh(jump=True);return True
+            if d['mode']==E.MODES[1] and len(d['photos'])!=1:raise ValueError(_tr('複数の写真はスキャンを使用してください。', 'Choose scan for multiple photos.'))
+            if d['mode']==E.STILL:
+                d['mode']=E.MODES[0]
+            return d
         except Exception as e:mb.showerror(_tr('設定エラー', 'Invalid setting'),str(e));return False
+    def commit_scene(self,scene):
+        self.p['scenes'][self.selected]=scene
+        self.refresh(jump=True)
+
+    def apply(self):
+        scene = self.read_scene()
+        if not scene:
+            return False
+        self.commit_scene(scene)
+        return True
+
     def equal_speed(self):
         if not self.guard():return
         for s in self.p['scenes']:
             if s['mode']==E.MODES[0]:s['fixed']=False;s['weight']=1.
         self.refresh(jump=True)
     def refresh(self,jump=False):
+        for scene in self.p['scenes']:
+            for photo in scene['photos']:
+                if photo.get('card'):
+                    photo.update(w=self.p['width'],h=self.p['height'])
         if E.time_ready(self.p) or self.p['scenes']:
             self.slide_start.pack_forget()
-            self.main.pack(fill='both',expand=True,padx=10,pady=(0,6))
+            self.main.pack(fill='both',expand=True)
         else:
             self.main.pack_forget()
             self.slide_start.pack(fill='both',expand=True)
         self.stop();self.record();self.renderer=None;self._refreshing=True
-        self.bgm.set(f"{Path(self.p['audio']).name}  |  {fmt(max(0, E.duration(self.p)))}{_tr('  |  音量 ', '  ·  Volume ')}{self.p['volume']:g}%  |  {self.p['width']}×{self.p['height']} / {self.p['fps']}fps" if self.p['audio'] else (f"{_tr('BGMなし | ', 'No music · ')}{fmt(E.duration(self.p))} | {self.p['width']}×{self.p['height']} / {self.p['fps']}fps" if E.time_ready(self.p) else _tr('動画時間未設定', 'Duration not set')))
+        self.bgm.set(f"{Path(self.p['audio']).name}  |  {fmt(max(0, E.duration(self.p)))}{_tr('  |  音量 ', '  ·  Volume ')}{self.p['volume']:g}%  |  {self.p['width']}×{self.p['height']} / {self.p['fps']}fps" if self.p['audio'] else (f"{_tr('自動計算 | ', 'Automatic · ') if self.p.get('auto_duration') else _tr('BGMなし | ', 'No music · ')}{fmt(E.duration(self.p))} | {self.p['width']}×{self.p['height']} / {self.p['fps']}fps" if E.time_ready(self.p) else _tr('動画時間未設定', 'Duration not set')))
         for b in self.add_buttons:b.configure(state='normal' if E.time_ready(self.p) else 'disabled')
-        try:self.renderer=E.Renderer(self.p,preview_width=800);self.status.set(_tr('時間配分：指定時間と一致（切替の重複を計算済み）', 'Duration matches the target, including transition overlap.'))
+        try:self.renderer=E.Renderer(self.p,preview_width=800);self.status.set(_tr('素材に合わせて自動計算（切替の重複を計算済み）','Calculated from photos, including transition overlap.') if self.p.get('auto_duration') else _tr('時間配分：指定時間と一致（切替の重複を計算済み）', 'Duration matches the target, including transition overlap.'))
         except Exception as e:self.status.set(str(e))
+        self.next_cache={}
         for row in self.tree.get_children():self.tree.delete(row)
         for i,s in enumerate(self.p['scenes']):
-            info=self.renderer.plan[i] if self.renderer else None;sec=f'{info["frames"]/self.p["fps"]:.2f}' if info else '—';end=fmt(info['end']/self.p['fps']) if info else '—';self.tree.insert('','end',iid=str(i),text=('◆ ' if s['fixed'] else '')+s['name']+(f"{_tr(' [字幕', ' [Caption ')}{len(s.get('group_captions', []))}]" if s.get('group_captions') else ''),values=(len(s['photos']),sec,end))
+            info=self.renderer.plan[i] if self.renderer else None;sec=f'{info["frames"]/self.p["fps"]:.2f}' if info else '—';end=fmt(info['end']/self.p['fps']) if info else '—';self.tree.insert('','end',iid=str(i),image=slide_ui.thumb(self,s),text=f' {i+1:02}  '+('◆ ' if s['fixed'] else '')+s['name']+(f"{_tr(' [字幕', ' [Caption ')}{len(s.get('group_captions', []))}]" if s.get('group_captions') else ''),values=(len(s['photos']),sec+_tr(' 秒',' s'),end))
+        self.scenes_cache=self.next_cache
         if self.current():self.tree.selection_set(str(self.selected));self.tree.see(str(self.selected))
         self.load_props();self._refreshing=False
         key=(self.p['audio'],self.p['start'],self.p['end'])
@@ -822,14 +902,15 @@ class App:
     def show_frame(self):
         c=self.preview;c.delete('all');w=max(2,c.winfo_width());h=max(2,c.winfo_height())
         if not self.renderer:
-            c.create_text(w/2,h/2,text=_tr('動画時間を設定して写真を登録するとプレビューが表示されます', 'Set a duration and add photos to see a preview.'),fill='#cbd5e1');return
+            self.clock_label.set('00:00 / 00:00')
+            c.create_text(w/2,h/2,text=_tr('写真を登録するとプレビューが表示されます', 'Add photos to see a preview.'),fill='#cbd5e1');return
         try:
             arr=self.renderer.frame(self.frame);im=Image.fromarray(arr);im.thumbnail((max(1,w-8),max(1,h-8)),Image.Resampling.BILINEAR);self.last_image=ImageTk.PhotoImage(im);c.create_image(w/2,h/2,image=self.last_image)
             self._seek=True;self.pos.set(self.frame/self.p['fps']);self._seek=False;self.clock_label.set(fmt(self.frame/self.p['fps'])+' / '+fmt(self.renderer.total/self.p['fps']))
             self.draw_timeline()
         except Exception as e:self.status.set(_tr('プレビューエラー：', 'Preview error: ')+str(e));self.stop()
     def draw_timeline(self):
-        c=self.timeline;c.delete('all');w=max(1,c.winfo_width());D=max(.001,E.duration(self.p))
+        c=self.timeline;c.delete('all');w=max(1,c.winfo_width());D=max(.001,self.renderer.total/self.p['fps'] if self.renderer else E.duration(self.p))
         for i,v in enumerate(self.wave):
             x=i*w/max(1,len(self.wave));a=max(1,min(12,v*17));c.create_line(x,14-a,x,14+a,fill='#718c9b')
         if self.renderer:
@@ -961,10 +1042,10 @@ class App:
             if not w.winfo_exists():return
             try:
                 collect();im=original.copy()
-                if s['mode']==E.MODES[0]:
-                    im=im.resize((max(1,round(im.width*self.p['height']/im.height)),self.p['height']),Image.Resampling.LANCZOS);E.caption(im,d)
+                if s['mode']!=E.MODES[1]:
+                    im=im.resize(E.sheet_photo_size(s,self.p,i),Image.Resampling.LANCZOS);E.caption(im,d)
                 else:
-                    sc=(max if s['fit']==E.FITS[0] else min)(self.p['width']/im.width,self.p['height']/im.height);E.caption(im,d,1/sc)
+                    sc=E.camera_scale(s,self.p,im.width,im.height);E.caption(im,d,1/sc)
                 cw=max(10,c.winfo_width());ch=max(10,c.winfo_height());im.thumbnail((cw-10,ch-10));state['rect']=( (cw-im.width)/2,(ch-im.height)/2,im.width,im.height );state['img']=ImageTk.PhotoImage(im);c.delete('all');c.create_image(cw/2,ch/2,image=state['img'])
             except Exception:pass
         def click(e):
@@ -1003,10 +1084,16 @@ class App:
     def pause_dialog(self):
         s=self.current()
         if not s or not self.guard():return
-        if s['mode']!=E.MODES[0]:mb.showinfo(_tr('停止位置', 'Pause point'),_tr('横スキャンの素材を選択してください。', 'Select a horizontal scan scene.'));return
-        self.stop();w=modal(self.root,_tr('横スキャンの停止位置・秒数', 'Horizontal scan pauses'));w.geometry('760x460');data=copy.deepcopy(s['pauses']);p=self.p;W,H,ww=E.dimensions(s,p);dist=max(0,W-p['width']);arr=E.build_scene(s,p);im=Image.fromarray(arr);c=tk.Canvas(w,height=108,bg='#1a222a');c.pack(fill='x',padx=8,pady=8);xv=tk.DoubleVar(value=0);sv=var(2);pv=var(1)
+        if s['mode']!=E.MODES[0]:mb.showinfo(_tr('停止位置', 'Pause point'),_tr('スキャンの素材を選択してください。', 'Select a scan scene.'));return
+        if E.stationary(s):
+            mb.showinfo(_tr('停止位置', 'Pause points'),
+                        _tr('「スキャン無し」では素材全体を静止表示します。停止位置はスキャン方向を選ぶと設定できます。',
+                            'Choose a scan direction to edit pause points. No scan displays the entire scene as a still.'),
+                        parent=self.root)
+            return
+        self.stop();w=modal(self.root,_tr('スキャンの停止位置・秒数', 'Scan pauses'));w.geometry('760x460');data=copy.deepcopy(s['pauses']);p=self.p;length,viewport,_=E.scan_geometry(s,p);dist=max(0,length-viewport);arr=E.build_scene(s,p);im=Image.fromarray(arr);c=tk.Canvas(w,height=108,bg='#1a222a');c.pack(fill='x',padx=8,pady=8);xv=tk.DoubleVar(value=0);sv=var(2);pv=var(1)
         def draw(*_):
-            cw=max(2,c.winfo_width());ch=max(2,c.winfo_height());left=xv.get()/100*dist if dist else -(p['width']-W)/2;frame=Image.new('RGB',(p['width'],p['height']),p['background']);frame.paste(im,(-round(left),0));frame.thumbnail((max(1,cw-8),max(1,ch-8)));c.image=ImageTk.PhotoImage(frame);c.delete('all');c.create_image(cw/2,ch/2,image=c.image)
+            cw=max(2,c.winfo_width());ch=max(2,c.winfo_height());left=xv.get()/100*dist if dist else (length-viewport)/2;frame=Image.new('RGB',(p['width'],p['height']),p['background']);frame.paste(im,(0,-round(left)) if E.vertical(s) else (-round(left),0));frame.thumbnail((max(1,cw-8),max(1,ch-8)));c.image=ImageTk.PhotoImage(frame);c.delete('all');c.create_image(cw/2,ch/2,image=c.image)
         ttk.Scale(w,from_=0,to=100,variable=xv,command=draw).pack(fill='x',padx=10);c.bind('<Configure>',draw)
         f=ttk.Frame(w);f.pack(fill='x',padx=8);field(f,_tr('写真番号', 'Photo number'),pv,0,width=8);field(f,_tr('停止秒数', 'Pause (s)'),sv,0,col=2,width=8)
         lb=tk.Listbox(w,height=7);lb.pack(fill='both',expand=True,padx=8,pady=5)
@@ -1027,12 +1114,32 @@ class App:
         for t,cb in [(_tr('写真中央で停止を追加', 'Pause at photo center'),lambda:add(True)),(_tr('現在の位置で停止を追加', 'Pause at current position'),lambda:add(False)),(_tr('選択削除', 'Remove selected'),delete),(_tr('適用', 'Apply'),ok),(_tr('キャンセル', 'Cancel'),w.destroy)]:button(r,t,cb).pack(side='left',padx=3)
         fill();w.after(100,draw)
     def camera_dialog(self):
+        if self.v['mode'].get()==E.MOVE:
+            scene = self.read_scene()
+            if not scene:
+                return
+            self.stop()
+            window = modal(self.root,_tr('移動 — 開始・終了範囲','Move — Camera frames'))
+            try:
+                return MoveDialog(self,window,scene,self.commit_scene)
+            except (OSError,ValueError,MemoryError) as error:
+                window.destroy()
+                mb.showerror(_tr('画像エラー','Image error'),str(error),parent=self.root)
+                return
         s=self.current()
+        if s and self.v['mode'].get()==E.MODES[1] and s['mode']!=E.MODES[1]:
+            if not self.apply():return
+            s=self.current()
         if not s or not self.guard():return
-        if s['mode']!=E.MODES[1]:mb.showinfo(_tr('開始・終了範囲', 'Camera frames'),_tr('1枚の写真（ズーム・パン）を選択してください。', 'Select a single photo in Zoom and Pan mode.'));return
-        self.stop();w=modal(self.root,_tr('開始・終了範囲 — 赤枠：開始 / 青枠：終了', 'Camera frames — start in red, end in blue'));w.geometry('900x630');p=self.p;im=E.load_photo(s['photos'][0]);iw,ih=im.size;W,H=p['width'],p['height'];fit=s['fit'];base=(max if fit==E.FITS[0] else min)(W/iw,H/ih)
-        l=ttk.Frame(w,padding=8);l.pack(side='left',fill='both',expand=True);c=tk.Canvas(l,bg='#1a222a',highlightthickness=0);c.pack(fill='both',expand=True);ttk.Label(l,text=_tr('枠をドラッグして移動。角をドラッグ／ホイールで拡大・縮小。', 'Drag to move the frame. Drag a corner or use the wheel to resize.')).pack(anchor='w',pady=4)
+        if s['mode']!=E.MODES[1]:mb.showinfo(_tr('開始・終了範囲', 'Camera frames'),_tr('表示方法で「移動」または「写真（ズーム・パン）」を選択してください。', 'Select Move or Photo (zoom and pan).'));return
+        self.stop();w=modal(self.root,_tr('開始・終了範囲 — 赤枠：開始 / 青枠：終了', 'Camera frames — start in red, end in blue'));w.geometry(f'900x{min(710,self.root.winfo_screenheight()-90)}');p=self.p;im=E.load_photo(s['photos'][0]);iw,ih=im.size;W,H=p['width'],p['height'];fit=s['fit'];base=(max if fit==E.FITS[0] else min)(W/iw,H/ih)
+        l=ttk.Frame(w,padding=8);l.pack(side='left',fill='both',expand=True);c=tk.Canvas(l,bg='#1a222a',highlightthickness=0);c.pack(fill='both',expand=True);ttk.Label(l,text=_tr('枠をドラッグして移動。白い点をドラッグ／ホイールで拡大・縮小。', 'Drag to move the frame. Drag the handle or use the wheel to resize.')).pack(anchor='w',pady=4)
         r=ttk.Frame(w,padding=8);r.pack(side='right',fill='y');vv=[[var(x) for x in s[k]] for k in ('begin','finish')];sel=tk.IntVar(value=0);state={};fitv=var(fit)
+        circle = tk.BooleanVar(value=s.get('circle',False))
+        shapes = ttk.Frame(r)
+        shapes.pack(fill='x')
+        for label,value in [(_tr('四角','Rectangle'),False),(_tr('丸形','Circle'),True)]:
+            ttk.Radiobutton(shapes,text=label,variable=circle,value=value).pack(side='left',padx=3)
         ttk.Label(r,text=_tr('編集対象', 'Editing')).pack(anchor='w');ttk.Radiobutton(r,text=_tr('開始（赤枠）', 'Start (red)'),variable=sel,value=0).pack(anchor='w');ttk.Radiobutton(r,text=_tr('終了（青枠）', 'End (blue)'),variable=sel,value=1).pack(anchor='w')
         f=ttk.Frame(r);f.pack(fill='x');f.columnconfigure(1,weight=1)
         for j,title in enumerate([_tr('開始位置', 'Start position'),_tr('終了位置', 'End position')]):
@@ -1040,20 +1147,31 @@ class App:
             for i,name in enumerate([_tr('中心 X (0～1)', 'Center X (0–1)'),_tr('中心 Y (0～1)', 'Center Y (0–1)'),_tr('倍率', 'Scale'),_tr('回転角（度）', 'Rotation (degrees)')]):field(f,name,vv[j][i],j*5+i+1,width=12)
         ttk.Label(r,text=_tr('写真の収め方', 'Photo fit')).pack(anchor='w',pady=(8,0));fitcb=ttk.Combobox(r,textvariable=fitv,values=E.FITS,state='readonly',width=23);fitcb.pack(fill='x')
         def get(j):return [num(vv[j][0],0,1),num(vv[j][1],0,1),num(vv[j][2],.05,30),num(vv[j][3],-3600,3600)]
-        def bs():return (max if fitv.get()==E.FITS[0] else min)(W/iw,H/ih)
+        def frame_size():
+            return (min(W,H),)*2 if circle.get() else (W,H)
         def draw(*_):
             try:
                 cw=max(10,c.winfo_width());ch=max(10,c.winfo_height());sc=min((cw-20)/iw,(ch-20)/ih);ww=max(1,round(iw*sc));hh=max(1,round(ih*sc));x=(cw-ww)/2;y=(ch-hh)/2;state.update(x=x,y=y,sc=sc);key=(ww,hh)
                 if state.get('key')!=key:state['photo']=ImageTk.PhotoImage(im.resize((ww,hh),Image.Resampling.LANCZOS));state['key']=key
                 c.delete('all');c.create_image(x,y,image=state['photo'],anchor='nw');state['boxes']=[]
                 for j,col in [(0,'#ff4c4c'),(1,'#49a7ff')]:
-                    cx,cy,z,a=get(j);rw=W/(bs()*z)*sc/2;rh=H/(bs()*z)*sc/2;mx=x+cx*iw*sc;my=y+cy*ih*sc;state['boxes'].append((mx,my,rw,rh));ang=math.radians(-a);cs=math.cos(ang);sn=math.sin(ang);pts=[]
+                    fw,fh=frame_size()
+                    scale=(max if fitv.get()==E.FITS[0] else min)(fw/iw,fh/ih)
+                    cx,cy,z,a=get(j);rw=fw/(scale*z)*sc/2;rh=fh/(scale*z)*sc/2;mx=x+cx*iw*sc;my=y+cy*ih*sc;state['boxes'].append((mx,my,rw,rh));ang=math.radians(-a);cs=math.cos(ang);sn=math.sin(ang);pts=[]
                     for xx,yy in [(-rw,-rh),(rw,-rh),(rw,rh),(-rw,rh)]:pts.extend([mx+xx*cs-yy*sn,my+xx*sn+yy*cs])
-                    c.create_polygon(pts,outline=col,fill='',width=3 if j==sel.get() else 2);c.create_oval(mx-3,my-3,mx+3,my+3,fill=col,outline='');c.create_rectangle(pts[4]-5,pts[5]-5,pts[4]+5,pts[5]+5,fill=col,outline='white')
+                    weight=3 if j==sel.get() else 2
+                    if circle.get():
+                        c.create_oval(mx-rw,my-rh,mx+rw,my+rh,outline=col,width=weight)
+                        pts[4],pts[5]=mx+rw,my
+                    else:
+                        c.create_polygon(pts,outline=col,fill='',width=weight)
+                    c.create_oval(mx-3,my-3,mx+3,my+3,fill=col,outline='');c.create_rectangle(pts[4]-5,pts[5]-5,pts[4]+5,pts[5]+5,fill=col,outline='white')
             except Exception:pass
         def press(e):
             if 'boxes' not in state:return
-            j=sel.get();mx,my,rw,rh=state['boxes'][j];cx,cy,z,a=get(j);ang=math.radians(-a);hx=mx+rw*math.cos(ang)-rh*math.sin(ang);hy=my+rw*math.sin(ang)+rh*math.cos(ang);state['resize']=math.hypot(e.x-hx,e.y-hy)<18;state['press']=(e.x,e.y,cx,cy,z,mx,my)
+            j=sel.get();mx,my,rw,rh=state['boxes'][j];cx,cy,z,a=get(j);ang=math.radians(-a);hx=mx+rw*math.cos(ang)-rh*math.sin(ang);hy=my+rw*math.sin(ang)+rh*math.cos(ang)
+            if circle.get():hx,hy=mx+rw,my
+            state['resize']=math.hypot(e.x-hx,e.y-hy)<18;state['press']=(e.x,e.y,cx,cy,z,mx,my)
         def drag(e):
             if 'press' not in state:return
             x,y,cx,cy,z,mx,my=state['press'];j=sel.get();sc=state['sc']
@@ -1064,6 +1182,7 @@ class App:
         def wheel(e):
             j=sel.get();z=get(j)[2];delta=1 if getattr(e,'delta',0)>0 or getattr(e,'num',0)==4 else -1;vv[j][2].set(f'{min(30,max(.05,z*1.12**delta)):.4f}')
         c.bind('<Configure>',draw);c.bind('<ButtonPress-1>',press);c.bind('<B1-Motion>',drag);c.bind('<MouseWheel>',wheel);c.bind('<Button-4>',wheel);c.bind('<Button-5>',wheel);sel.trace_add('write',draw);fitv.trace_add('write',draw)
+        circle.trace_add('write',draw)
         for row in vv:
             for v in row:v.trace_add('write',draw)
         def preset(which):
@@ -1072,7 +1191,10 @@ class App:
                 for v,x in zip(row,vals):v.set(x)
         ttk.Label(r,text=_tr('プリセット', 'Presets')).pack(anchor='w',pady=(8,0));pre=var(_tr('ズームイン', 'Zoom in'));pc=ttk.Combobox(r,textvariable=pre,values=[_tr('ズームイン', 'Zoom in'),_tr('ズームアウト', 'Zoom out'),_tr('斜め移動', 'Diagonal pan'),_tr('上→下', 'Top to bottom'),_tr('静止', 'Still')],state='readonly');pc.pack(fill='x');pc.bind('<<ComboboxSelected>>',lambda _:preset(pre.get()))
         def ok():
-            try:s['begin']=get(0);s['finish']=get(1);s['fit']=fitv.get();self.refresh(jump=True);w.destroy()
+            try:
+                s.update(begin=get(0),finish=get(1),fit=fitv.get(),circle=circle.get())
+                self.refresh(jump=True)
+                w.destroy()
             except Exception as e:mb.showerror(_tr('設定エラー', 'Invalid setting'),str(e),parent=w)
         button(r,_tr('適用', 'Apply'),ok).pack(fill='x',pady=(10,3));button(r,_tr('キャンセル', 'Cancel'),w.destroy).pack(fill='x');w.after(100,draw)
 

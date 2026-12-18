@@ -2,9 +2,9 @@
 import tkinter as tk
 from tkinter import ttk
 
-STAGE = '#293337'
+STAGE = '#202c31'
 PAPER = '#fcfdfc'
-BASE = '#e9edec'
+BASE = '#f6f9f8'
 INK = '#202b30'
 MINT = '#a9e4c9'
 
@@ -54,6 +54,12 @@ def configure(root):
     style.configure('Accent.TButton',background=MINT,padding=(13,7))
     style.map('Accent.TButton',background=[('disabled','#dde3df'),('active','#93d5b5')])
     rounded_controls(root,style)
+    style.layout('Flat.TMenubutton',style.layout('TMenubutton')[0][1]['children'])
+    style.configure('Flat.TMenubutton',width=0,background=BASE,padding=(8,6),font=('TkDefaultFont',10,'bold'))
+    style.map('Flat.TMenubutton',background=[('active','#d7eee5')])
+    style.configure('Link.TButton',anchor='w',padding=(10,6))
+    style.configure('Scene.Treeview',rowheight=58,background=PAPER,fieldbackground=PAPER,foreground=INK)
+    style.map('Scene.Treeview',background=[('selected','#c8eedf')],foreground=[('selected','#154d40')])
     style.configure('Heading.TLabel',font=('TkDefaultFont',12,'bold'),padding=(0,4))
     style.configure('Paper.TFrame',background=PAPER)
     style.configure('Paper.TLabel',background=PAPER)

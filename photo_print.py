@@ -454,27 +454,11 @@ class PrintWindow:
                 p.paint(sheet,scale,full)
             self.count=1
         else:
-            import album
-            import engine
-            project=self.album
-            items=album.ordered(project)
-            margin=min(5,w/10,h/10)
-            title_h=min(12,h/5)
-            cw=min(w-2*margin,project['thumb_width']*25.4/96)
-            ch=min(h-title_h-2*margin,project['thumb_height']*25.4/96)
-            cols=max(1,int((w-2*margin+3)//(cw+3)))
-            rows=max(1,int((h-title_h-2*margin+3)//(ch+3)))
-            capacity=cols*rows
-            self.count=max(1,math.ceil(len(items)/capacity))
-            font_path=engine.default_font()
-            font=ImageFont.truetype(font_path,max(8,round(4*scale))) if font_path else ImageFont.load_default()
-            ImageDraw.Draw(sheet).text((sheet.width/2,margin*scale),project['title'],font=font,fill='black',anchor='mt')
-            for n,item in enumerate(items[page*capacity:(page+1)*capacity]):
-                box=max(1,round(cw*scale)),max(1,round(ch*scale))
-                im=album.thumbnail(item['path'],item['kind'],box,item.get('rotation',0))
-                x=(w-(cols*cw+(cols-1)*3))/2+(n%cols)*(cw+3)
-                y=margin+title_h+(n//cols)*(ch+3)
-                sheet.paste(im,(round((x+cw/2)*scale-im.width/2),round((y+ch/2)*scale-im.height/2)),im)
+            import album_pages
+            pages=album_pages.layout(self.album,(w,h))
+            self.count=len(pages)
+            self.page=min(self.page,self.count-1) if hasattr(self,'page') else 0
+            return album_pages.render(self.album,pages[min(page,self.count-1)],(w,h),scale)
         return sheet
 
     def draw(self):

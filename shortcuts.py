@@ -4,6 +4,9 @@ import tkinter as tk
 from tkinter import ttk
 
 IMAGE = {
+    _tr('キャンバスサイズ変更','Canvas size'):'Ctrl+Alt+C', _tr('赤目補正','Red-eye correction'):'Shift+E',
+    _tr('不要物の消去','Remove object'):'Shift+J', _tr('複製ブラシ','Clone brush'):'S',
+    _tr('アルバムに追加','Add to album'):'Ctrl+Alt+A', _tr('スライドショウに追加','Add to slideshow'):'Ctrl+Alt+S', _tr('モザイク','Mosaic'):'M',
     _tr('新規作成', 'New image'):'Ctrl+N', _tr('画像タブを閉じる', 'Close image tab'):'Ctrl+F4',
     _tr('同一画像の抽出', 'Find matching images'):'Ctrl+Alt+D', _tr('印刷', 'Print'):'Ctrl+P', _tr('修復', 'Retouch'):'J', _tr('やり直す', 'Redo'):'Ctrl+Y',
     _tr('画像を開く', 'Open image'):'Ctrl+O', _tr('名前を付けて保存', 'Save as'):'Ctrl+Shift+S', _tr('サイズ変更', 'Resize'):'Shift+S',
@@ -16,10 +19,10 @@ IMAGE = {
 }
 IMAGE_ALIASES = {'R':'C','Shift+C':'C','H':'J','Shift+R':'Ctrl+R','Ctrl+Shift+Z':'Ctrl+Y'}
 GROUPS = {
-    'F': (_tr('ファイル', 'File'), (_tr('新規作成', 'New image'), _tr('画像タブを閉じる', 'Close image tab'), _tr('画像を開く', 'Open image'),_tr('名前を付けて保存', 'Save as'),_tr('印刷', 'Print'),_tr('同一画像の抽出', 'Find matching images'))),
+    'F': (_tr('ファイル', 'File'), (_tr('新規作成', 'New image'), _tr('画像タブを閉じる', 'Close image tab'), _tr('画像を開く', 'Open image'),_tr('名前を付けて保存', 'Save as'),_tr('印刷', 'Print'),_tr('同一画像の抽出', 'Find matching images'),_tr('アルバムに追加','Add to album'),_tr('スライドショウに追加','Add to slideshow'))),
     'E': (_tr('編集', 'Edit'), (_tr('コピー', 'Copy'),_tr('領域コピー', 'Copy selection'),_tr('貼り付け', 'Paste'),_tr('切り抜き', 'Crop'),_tr('被写体切り抜き', 'Cut out subject'))),
-    'M': (_tr('変形', 'Transform'), (_tr('サイズ変更', 'Resize'),_tr('一括サイズ変更', 'Batch resize'),_tr('回転・反転', 'Rotate and flip'),_tr('台形補正', 'Perspective correction'),_tr('線を引いて傾き補正', 'Straighten with a line'),_tr('ページカール', 'Page curl'),_tr('画像合成', 'Join images'),_tr('画像分割', 'Split image'))),
-    'I': (_tr('画像', 'Image'), (_tr('明度・画質', 'Brightness and quality'),_tr('修復', 'Retouch'),_tr('塗りつぶし・消しゴム', 'Fill and erase'))),
+    'M': (_tr('変形', 'Transform'), (_tr('サイズ変更', 'Resize'),_tr('キャンバスサイズ変更','Canvas size'),_tr('一括サイズ変更', 'Batch resize'),_tr('回転・反転', 'Rotate and flip'),_tr('台形補正', 'Perspective correction'),_tr('線を引いて傾き補正', 'Straighten with a line'),_tr('ページカール', 'Page curl'),_tr('画像合成', 'Join images'),_tr('画像分割', 'Split image'))),
+    'I': (_tr('画像', 'Image'), (_tr('明度・画質', 'Brightness and quality'),_tr('修復', 'Retouch'),_tr('赤目補正','Red-eye correction'),_tr('不要物の消去','Remove object'),_tr('複製ブラシ','Clone brush'),_tr('モザイク','Mosaic'),_tr('塗りつぶし・消しゴム', 'Fill and erase'))),
     'D': (_tr('描画', 'Draw'), (_tr('文字', 'Text'),_tr('図形', 'Shapes'))),
     'H': (_tr('ヘルプ', 'Help'), (_tr('説明書', 'Manual'),_tr('ショートカットキー', 'Keyboard shortcuts'))),
 }
@@ -36,12 +39,12 @@ ALBUM = {
     _tr('新規', 'New'):'Ctrl+N',_tr('編集ファイルを開く', 'Open project'):'Ctrl+O',_tr('編集内容を保存（.psa）', 'Save project (.psa)'):'Ctrl+S',
     _tr('説明書', 'Manual'):'F1',_tr('作業終了', 'Finish'):'Ctrl+W',_tr('写真・画像・動画を追加', 'Add photos or videos'):'Insert',
     _tr('リストから除外', 'Remove from list'):'Delete',_tr('先頭', 'First'):'Alt+Home','↑':'Alt+Up','↓':'Alt+Down',_tr('末尾', 'Last'):'Alt+End',
-    _tr('アルバムを作成・ブラウザで表示・PDFで保存', 'Create album, open in browser and save PDF'):'Ctrl+E',
+    _tr('アルバムを作成', 'Create album'):'Ctrl+E',
 }
 SLIDE = {
     _tr('ショートカットキー', 'Keyboard shortcuts'):'F2',
     _tr('新規（出力サイズ）', 'New (output size)'):'Ctrl+N',_tr('開く', 'Open'):'Ctrl+O',_tr('保存', 'Save'):'Ctrl+S',_tr('説明書', 'Manual'):'F1',
-    _tr('作業終了', 'Finish'):'Ctrl+W',_tr('↶ 元に戻す', '↶ Undo'):'Ctrl+Z',_tr('↷ やり直す', '↷ Redo'):'Ctrl+Y',
+    _tr('作業終了', 'Finish'):'Ctrl+W',_tr('↶ 取り消す', '↶ Undo'):'Ctrl+Z',_tr('↷ やり直す', '↷ Redo'):'Ctrl+Y',
     _tr('写真追加', 'Add photos'):'Insert',_tr('MP4を作成', 'Create MP4'):'Ctrl+E',
 }
 

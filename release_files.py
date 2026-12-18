@@ -48,7 +48,7 @@ def collect(dist):
 def main():
     dist = BASE / 'dist' / 'Picalmo'
     collect(dist)
-    output = dist.parent / 'Picalmo-v1.0-Windows.zip'
+    output = dist.parent / 'Picalmo-v1.1-Windows.zip'
     temp = output.with_suffix('.tmp')
     try:
         with zipfile.ZipFile(temp, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:

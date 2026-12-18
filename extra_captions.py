@@ -22,25 +22,28 @@ class ExtraCaptionDialog:
             self.base=Image.fromarray(E.build_scene(s,p)).copy()
         else:
             a=s['photos'][photo_index];self.base=E.load_photo(a)
-            if s['mode']==E.MODES[0]:self.base=self.base.resize((max(1,round(self.base.width*p['height']/self.base.height)),p['height']),Image.Resampling.LANCZOS)
+            if s['mode']!=E.MODES[1]:self.base=self.base.resize(E.sheet_photo_size(s,p,photo_index),Image.Resampling.LANCZOS)
             E.caption(self.base,a,self.caption_scale(s,p,self.base.size))
         self.scale=self.caption_scale(s,p,self.base.size)
         l=ttk.Frame(w,padding=8);l.pack(side='left',fill='both',expand=True)
         r=ttk.Frame(w,padding=8);r.pack(side='right',fill='y')
         ttk.Label(l,text=_tr('字幕を直接つかんでドラッグ。複数の字幕を自由に配置し、最後に全字幕を確定。空白クリックでは字幕は移動しません。', 'Drag captions to position them. Apply all captions when finished.'),wraplength=650).pack(anchor='w')
         top=ttk.Frame(l);top.pack(fill='x',pady=4)
-        self.zoom=var('100%' if group and s['mode']==E.MODES[0] else _tr('全体表示', 'Fit'))
+        self.zoom=var('100%' if group and s['mode']==E.MODES[0] and not E.stationary(s) else _tr('全体表示', 'Fit'))
         ttk.Label(top,text=_tr('表示倍率', 'Zoom level')).pack(side='left');z=ttk.Combobox(top,textvariable=self.zoom,values=[_tr('全体表示', 'Fit'),'25%','50%','100%','150%','200%'],state='readonly',width=12);z.pack(side='left',padx=3)
         z.bind('<<ComboboxSelected>>',lambda _:self.schedule(True))
         self.boundaries=[];self.photo_ranges=[]
-        if group and s['mode']==E.MODES[0]:
+        self.vertical = s['mode']==E.MODES[0] and E.vertical(s)
+        self.coord = 'cy' if self.vertical else 'cx'
+        self.length = self.base.height if self.vertical else self.base.width
+        if group and s['mode']==E.MODES[0] and not E.stationary(s):
             _,_,widths=E.dimensions(s,p);pos=0
             for i,ww in enumerate(widths):
                 self.photo_ranges.append((pos,pos+ww));pos+=ww
                 if i<len(widths)-1:self.boundaries.append(pos+p['gap']/2);pos+=p['gap']
         if self.boundaries:
             self.boundary=var(str(min((photo_index or 0)+1,len(self.boundaries))))
-            ttk.Label(top,text=_tr('写真境界（左から）', 'Photo boundary (from left)')).pack(side='left',padx=(8,0));ttk.Combobox(top,textvariable=self.boundary,values=[str(i+1) for i in range(len(self.boundaries))],state='readonly',width=4).pack(side='left')
+            ttk.Label(top,text=_tr('写真境界（上から）','Photo boundary (from top)') if self.vertical else _tr('写真境界（左から）', 'Photo boundary (from left)')).pack(side='left',padx=(8,0));ttk.Combobox(top,textvariable=self.boundary,values=[str(i+1) for i in range(len(self.boundaries))],state='readonly',width=4).pack(side='left')
             button(top,_tr('選択字幕を境界へ移動', 'Move caption to boundary'),self.at_boundary).pack(side='left',padx=3)
         if self.photo_ranges:
             rangebox=ttk.LabelFrame(l,text=_tr('写真の範囲を指定して字幕を配置', 'Place caption across a photo range'),padding=4);rangebox.pack(fill='x',pady=(0,4))
@@ -84,8 +87,8 @@ class ExtraCaptionDialog:
         self.schedule(True)
     @staticmethod
     def caption_scale(s,p,size):
-        if s['mode']==E.MODES[0]:return 1.
-        w,h=size;return 1/((max if s['fit']==E.FITS[0] else min)(p['width']/w,p['height']/h))
+        if s['mode']!=E.MODES[1]:return 1.
+        return 1/E.camera_scale(s,p,*size)
     def color(self,k):
         v=colorchooser.askcolor(self.v[k].get(),parent=self.w)[1]
         if v:self.v[k].set(v)
@@ -127,7 +130,7 @@ class ExtraCaptionDialog:
         if self.index is not None:
             for k in a:
                 if k!='caption':a[k]=self.items[self.index][k]
-        elif self.boundaries:a['cx']=self.boundaries[min(self.photo_index or 0,len(self.boundaries)-1)]/self.base.width
+        elif self.boundaries:a[self.coord]=self.boundaries[min(self.photo_index or 0,len(self.boundaries)-1)]/self.length
         if hasattr(self,'rect'):
             ox,oy,ww,hh=self.rect;c=self.canvas
             a['cx']=max(0,min(1,(c.canvasx(c.winfo_width()/2)-ox)/ww))
@@ -148,24 +151,24 @@ class ExtraCaptionDialog:
         a,b=int(self.range_start.get()),int(self.range_end.get())
         if not 1<=a<=b<=len(self.photo_ranges):
             mb.showerror(_tr('写真範囲', 'Photo range'),_tr('開始写真から終了写真までを昇順で選択してください。', 'Select the first and last photo in ascending order.'),parent=self.w);return None
-        return (self.photo_ranges[a-1][0]+self.photo_ranges[b-1][1])/2/self.base.width
+        return (self.photo_ranges[a-1][0]+self.photo_ranges[b-1][1])/2/self.length
     def add_at_range(self):
         x=self.range_center()
         if x is None or not self.valid():return
         # Reuse only a completely empty initial draft; never replace an existing caption.
         if self.index is not None and not self.items[self.index]['caption']:
-            self.items[self.index]['cx']=x;self.load(self.index)
+            self.items[self.index][self.coord]=x;self.load(self.index)
         else:
-            self.add();self.items[self.index]['cx']=x;self.load(self.index)
+            self.add();self.items[self.index][self.coord]=x;self.load(self.index)
         self.txt.focus_set()
     def move_to_range(self):
         x=self.range_center()
         if x is None:return
         if self.index is None:self.add()
-        self.v['cx'].set(f'{x:.10f}');self.schedule(True)
+        self.v[self.coord].set(f'{x:.10f}');self.schedule(True)
     def at_boundary(self):
         if self.index is None:self.add()
-        self.v['cx'].set(f'{self.boundaries[int(self.boundary.get())-1]/self.base.width:.8f}');self.schedule(True)
+        self.v[self.coord].set(f'{self.boundaries[int(self.boundary.get())-1]/self.length:.8f}');self.schedule(True)
     def schedule(self,center=False):
         if self.loading:return
         self.center_next=getattr(self,'center_next',False) or center
@@ -182,7 +185,14 @@ class ExtraCaptionDialog:
             if bg_key!=self.bg_key:
                 self.preview=ImageTk.PhotoImage(im.resize((ww,hh),Image.Resampling.LANCZOS));self.bg_key=bg_key;self.layers.clear()
             c.delete('all');c.create_image(ox,oy,image=self.preview,anchor='nw');c.configure(scrollregion=(0,0,max(cw,ww),max(ch,hh)))
-            for x in self.boundaries:c.create_line(ox+x/im.width*ww,oy,ox+x/im.width*ww,oy+hh,fill='#ffcb63',dash=(3,5))
+            for boundary in self.boundaries:
+                fraction = boundary/self.length
+                if self.vertical:
+                    y = oy+fraction*hh
+                    c.create_line(ox,y,ox+ww,y,fill='#ffcb63',dash=(3,5))
+                else:
+                    x = ox+fraction*ww
+                    c.create_line(x,oy,x,oy+hh,fill='#ffcb63',dash=(3,5))
             sx,sy=ww/im.width,hh/im.height;self.shapes={};used=set()
             for i,a in enumerate(self.items):
                 if not a['visible'] or not a['caption']:continue
